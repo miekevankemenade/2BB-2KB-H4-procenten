@@ -54,6 +54,7 @@ main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);min-height:0
 .lees-mini{border:0;background:transparent;cursor:pointer;font-size:18px;padding:0 4px;vertical-align:middle}
 .tempo{border:0;background:var(--paars-licht);color:var(--paars);border-radius:18px;padding:6px 12px;font-weight:600;cursor:pointer;font-size:13px}
 .leest{background:var(--cyaan-licht);border-radius:6px;box-shadow:0 0 0 4px var(--cyaan-licht)}
+.label-domein.eindterm{background:var(--cyaan-licht, #E3FCFF);color:var(--paars);font-weight:700}
 .label-domein{display:inline-block;font-size:12px;font-weight:600;color:var(--paars);background:var(--paars-licht);border-radius:12px;padding:3px 10px;margin-bottom:10px}
 .opdr-nr{display:flex;align-items:baseline;gap:12px;margin:0 0 8px}
 .opdr-nr b{font-size:34px;font-weight:800;color:var(--roze);line-height:1}
@@ -1125,6 +1126,24 @@ TOETS_BRON.push(
   {id: 'kt14', nr: '14', deel: '', ctx: 't0', dom: KT, niveau: ['k'], vraag: ['Na een verhoging van 3% kost een abonnement € 20,60.', 'Wat kostte het abonnement voor de verhoging?'], type: 'num', ans: 20, eenheid: 'euro', hint: [], uitleg: ['€ 20,60 is 103%.', '20,60 : 103 × 100 = 20', 'Het kostte € 20.']},
   {id: 'kt15', nr: '15', deel: '', ctx: 't0', dom: KT, niveau: ['k'], vraag: ['Een bank kost € 545 inclusief 9% btw.', 'Hoeveel euro btw zit er in de prijs?'], type: 'num', ans: 45, eenheid: 'euro', hint: [], uitleg: ['545 : 109 × 100 = 500 euro exclusief btw.', '545 − 500 = 45 euro btw.'], fouten: {500: 'De prijs exclusief btw ingevuld in plaats van de btw'}}
 );
+/* ---------- eindtermen (syllabus centraal examen 2027, ook concept 2028) ----------
+   Per level de eindterm uit de syllabus. Een opdracht kan een eigen eindterm krijgen met  eind: '…'. */
+const EINDTERM = {
+  s1: 'WI/K/5.4 · breuk keer een geheel getal', s2: 'WI/K/5.4 · verhouding als percentage', s3: 'WI/K/5.1 · handig rekenen met geld',
+  s4: 'WI/K/5.4 · breuk en percentage omzetten', s5: 'WI/K/5.2 · procenten met de rekenmachine',
+  k1: 'WI/K/5.4 · rekenen met een verhoudingstabel', k2: 'WI/K/5.4 · verhoudingen vergelijken', k3: 'WI/K/5.4 · breuk en percentage omzetten',
+  k4: 'WI/K/5.4 · rekenen met een verhoudingstabel', k5: 'WI/K/5.4 · rekenen met een verhoudingstabel'
+};
+const AFRONDEN = 'WI/K/5.1 · afronden passend bij de situatie', MODEL = 'WI/K/3.4 · een passend rekenmodel kiezen', VERGELIJK = 'WI/K/5.4 · verhoudingen vergelijken';
+const EIND_EXTRA = {'K2-2': AFRONDEN, 'K3-1': AFRONDEN, 'K3-5': AFRONDEN, kt5: AFRONDEN, d4: VERGELIJK, cU1: VERGELIJK, kt4: VERGELIJK};
+const TOETS_LEVEL = id => { const m = /^(k?)t(\d+)$/.exec(id); if (!m) return null; return (m[1] ? 'k' : 's') + Math.ceil(+m[2] / 3); };
+function eindVan(it){
+  const id = String(it.id).replace(/^T/, '');
+  if (it.eind) return it.eind;
+  if (EIND_EXTRA[id]) return EIND_EXTRA[id];
+  if (it.route && it.route.length === 1 && it.route[0] === 'u') return MODEL;
+  return EINDTERM[TOETS_LEVEL(id) || it.sectie] || '';
+}
 const TOETS_IDS = TOETS_BRON.map(t => t.id);
 (() => { if (!TOETS_IDS.length) return; const alle = SECTIES.flatMap(s => s.items).concat(TOETS_BRON);
   SECTIES.push({id: 'toets', titel: 'Eindtoets', toets: true, items: TOETS_IDS.map(id => { const o = alle.find(i => i.id === id);
@@ -1232,7 +1251,7 @@ function toonVraag(it){
   $('#main').innerHTML = `
    <section class="links" id="links"></section>
    <section class="rechts">
-     <span class="label-domein">${esc(it.dom)}</span>
+     <span class="label-domein">${esc(it.dom)}</span>${eindVan(it) ? ` <span class="label-domein eindterm" title="Eindterm uit de syllabus centraal examen">${esc(eindVan(it))}</span>` : ''}
      <div class="opdr-nr"><b>${esc(it.nr)}</b><span>${esc(it.deel)}</span></div>
      ${leesKnoppen()}
      <div class="blok">${zinnen(ctx.intro)}</div>
