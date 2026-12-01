@@ -1182,6 +1182,17 @@ async function wolkNu(){
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') wolkNu(); });
 function st(id){ if (!S.items[id]) S.items[id] = {pogingen: [], hint: 0, opgelost: false, punten: null, tijd: 0, gezien: null, laatste: null, hulpGetoond: false, invoer: null};
   const x = S.items[id]; if (!x.label){ const it = ITEMS.find(i => i.id === id); if (it){ x.label = (it.toets ? 'Toets ' : '') + (it.nr === 'Leerdoelen' ? 'Leerdoelen ' : '') + (it.nr !== 'Leerdoelen' ? it.nr : '') + (it.deel ? ' ' + it.deel : ''); x.vraag = (it.vraag || []).filter(v => !v.startsWith('F:')).join(' ').slice(0, 140); x.toets = !!it.toets; x.volg = ITEMS.indexOf(it); } }
+  /* extra voor de docentenpagina: hele vraag, goede antwoord, level en eindterm */
+  if (!x.juist){ const it = ITEMS.find(i => i.id === id); if (it && !it.theorie){ try {
+    const ctx = (CTX[it.ctx] && CTX[it.ctx].intro) || [];
+    x.tekst = ctx.concat(it.vraag || []).filter(v => !String(v).startsWith('F:')).join('\n').slice(0, 600);
+    if (it.delen) x.delen = it.delen.map(d => ({letter: d.letter, bij: d.bij, vraag: (d.vraag || []).join(' ')}));
+    x.juist = juistTekst(it).slice(0, 400);
+    x.sec = it.toets ? 'toets' : it.sectie;
+    const sc = SECTIES.find(s => s.id === it.sectie); x.secTitel = it.toets ? 'Eindtoets' : ((sc && sc.niveau && sc.niveau[0] === 'k' ? 'Kader · ' : (sc && sc.niveau ? 'Basis · ' : '')) + (sc ? sc.titel : ''));
+    if (it.route) x.route = it.route.join('');
+    x.eind = typeof eindVan === 'function' ? eindVan(it) : '';
+  } catch (e) {} } }
   return x; }
 function puntenVan(s){ if (!s.opgelost) return 0; if ('toetsGoed' in s) return s.toetsGoed ? 2 : 0; const fouten = s.pogingen.filter(p => !p.goed).length; if (fouten === 0 && !s.hint) return 2; if (fouten <= 1) return 1; return 0; }
 
@@ -1382,6 +1393,20 @@ function antwTekst(it, w, s){
     }).join(' | ');
     return Object.keys(w).sort().map(k => sym(w[k])).join(' | ');
   } catch (e) { return ''; }
+}
+/* het goede antwoord als tekst, in dezelfde vorm als antwTekst() */
+function juistTekst(it){
+  const nl = v => String(v).replace('.', ',');
+  if (it.type === 'mk') return [].concat(it.ans).map(k => it.opties[k]).join(' + ');
+  if (it.type === 'stappen') return it.velden.map(f => {
+    if (f.tpl){ const d = f.tpl.split('{}'); return d.map((t, j) => t + (j < d.length - 1 ? '[' + nl(f.ans[j]) + ']' : '')).join(''); }
+    if (f.soort === 'keuze') return (f.lab || '') + ' ' + f.opties[f.ans];
+    if (f.as) return f.ans.map(nl).join(', ');
+    return (f.lab || '') + ' ' + nl(f.ans);
+  }).join(' | ');
+  if (it.type === 'tabel') return (it.xs || []).map((x, k) => (it.gegeven || []).includes(k) ? null : `${x}→${nl(it.ans[k])}`).filter(Boolean).join('  ');
+  if (it.ans != null) return nl(it.ans) + (it.eenheid ? ' ' + it.eenheid : '');
+  return '';
 }
 function verzamel(it){
   const w = {}; document.querySelectorAll('#invoer input, #invoer select, #links input.asvak').forEach(e => w[e.id] = e.value); return w;
