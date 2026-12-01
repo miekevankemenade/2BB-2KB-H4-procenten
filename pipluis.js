@@ -37,9 +37,77 @@ const WINKEL = [
   {id: 'r-roze',     soort: 'kader',   naam: 'Roze kader',      prijs: 15, kleur: '#E924D5', tekst: 'Een roze rand om Pi Pluis.'},
   {id: 'r-cyaan',    soort: 'kader',   naam: 'Blauw kader',     prijs: 15, kleur: '#45EDFF', tekst: 'Een lichtblauwe rand om Pi Pluis.'},
   {id: 'r-goud',     soort: 'kader',   naam: 'Gouden kader',    prijs: 70, kleur: '#F2B90E', tekst: 'Een gouden rand om Pi Pluis.'},
-  {id: 'r-regen',    soort: 'kader',   naam: 'Regenboogkader',  prijs: 120, kleur: 'regenboog', tekst: 'Een rand in alle kleuren.'}
+  {id: 'r-regen',     soort: 'kader',   naam: 'Regenboogkader',  prijs: 120, kleur: 'regenboog', tekst: 'Een rand in alle kleuren.'},
+  {id: 'c-roze',     soort: 'kleur',   naam: 'Roze vacht',      prijs: 40,  draai: 290, tekst: 'Pi Pluis wordt roze.'},
+  {id: 'c-blauw',    soort: 'kleur',   naam: 'Blauwe vacht',    prijs: 40,  draai: 175, tekst: 'Pi Pluis wordt blauw.'},
+  {id: 'c-groen',    soort: 'kleur',   naam: 'Groene vacht',    prijs: 40,  draai: 85,  tekst: 'Pi Pluis wordt groen.'},
+  {id: 'c-paars',    soort: 'kleur',   naam: 'Paarse vacht',    prijs: 60,  draai: 245, tekst: 'Pi Pluis wordt paars.'},
+  {id: 'c-goud',     soort: 'kleur',   naam: 'Gouden vacht',    prijs: 100, draai: 10,  extra: 'saturate(1.6) brightness(1.1)', tekst: 'Pi Pluis glanst als goud.'},
+  {id: 'c-regen',    soort: 'kleur',   naam: 'Regenboogvacht',  prijs: 200, draai: 'regenboog', tekst: 'Pi Pluis verandert steeds van kleur.'},
+  {id: 'd-kat',      soort: 'dier',    naam: 'Kat',             prijs: 60,  dier: 'kat',       tekst: 'Een kat die met Pi Pluis meeloopt.'},
+  {id: 'd-hond',     soort: 'dier',    naam: 'Hond',            prijs: 60,  dier: 'hond',      tekst: 'Een vrolijke hond.'},
+  {id: 'd-konijn',   soort: 'dier',    naam: 'Konijn',          prijs: 80,  dier: 'konijn',    tekst: 'Een zacht konijn.'},
+  {id: 'd-vogel',    soort: 'dier',    naam: 'Parkiet',         prijs: 80,  dier: 'vogel',     tekst: 'Een groene parkiet.'},
+  {id: 'd-schild',   soort: 'dier',    naam: 'Schildpad',       prijs: 100, dier: 'schildpad', tekst: 'Een rustige schildpad.'},
+  {id: 'd-uil',      soort: 'dier',    naam: 'Uil',             prijs: 150, dier: 'uil',       tekst: 'Een slimme uil, net als Pi Pluis.'},
+  {id: 'h-huisje',   soort: 'huis',    naam: 'Huisje',          prijs: 80,  huis: 'huisje',    tekst: 'Een gezellig huisje met een rood dak.'},
+  {id: 'h-boomhut',  soort: 'huis',    naam: 'Boomhut',         prijs: 120, huis: 'boomhut',   tekst: 'Een hut hoog in de boom.'},
+  {id: 'h-iglo',     soort: 'huis',    naam: 'Iglo',            prijs: 150, huis: 'iglo',      tekst: 'Een iglo onder het noorderlicht.'},
+  {id: 'h-kasteel',  soort: 'huis',    naam: 'Kasteel',         prijs: 250, huis: 'kasteel',   tekst: 'Een kasteel met vlaggen.'},
+  {id: 'h-ruimte',   soort: 'huis',    naam: 'Ruimtehuis',      prijs: 300, huis: 'ruimte',    tekst: 'Een huis op de maan.'}
 ];
-const STANDAARD = {kunstje: {naam: 'Blij', pose: 'blij'}, effect: {naam: 'Sterren', tekens: ['⭐', '✨']}, kader: {naam: 'Paars kader', kleur: '#5E0696'}};
+const PP_SRC = n => (typeof PP_PLAATJES !== 'undefined' ? PP_PLAATJES[n] : MAP + n + '.webp');
+const STANDAARD = {kunstje: {naam: 'Blij', pose: 'blij'}, effect: {naam: 'Sterren', tekens: ['⭐', '✨']}, kader: {naam: 'Paars kader', kleur: '#5E0696'},
+  kleur: {naam: 'Oranje vacht', draai: 0}, dier: {naam: 'Geen dier', dier: ''}, huis: {naam: 'Geen huis', huis: ''}};
+/* ---------- tekeningen voor dieren en huizen (eigen SVG, viewBox 0 0 100 100) ---------- */
+const DIER_SVG = {
+  kat: `<ellipse cx="55" cy="72" rx="26" ry="18" fill="#9AA0AC"/><path d="M78 70 Q96 60 90 40" stroke="#9AA0AC" stroke-width="7" fill="none" stroke-linecap="round"/>
+    <circle cx="40" cy="48" r="20" fill="#AEB4BF"/><path d="M24 38 L26 18 L38 30 Z M56 38 L54 18 L42 30 Z" fill="#AEB4BF"/><path d="M27 33 L28 23 L35 30 Z M53 33 L52 23 L45 30 Z" fill="#F3B6C8"/>
+    <ellipse cx="33" cy="46" rx="3.5" ry="5" fill="#2A0A46"/><ellipse cx="47" cy="46" rx="3.5" ry="5" fill="#2A0A46"/><circle cx="34" cy="44.5" r="1.2" fill="#fff"/><circle cx="48" cy="44.5" r="1.2" fill="#fff"/>
+    <path d="M38 54 L42 54 L40 57 Z" fill="#E87A9A"/><path d="M22 55 H33 M22 59 L33 57 M58 55 H47 M58 59 L47 57" stroke="#555" stroke-width="1"/>`,
+  hond: `<ellipse cx="58" cy="72" rx="25" ry="17" fill="#C98A4B"/><path d="M80 66 Q92 58 88 48" stroke="#C98A4B" stroke-width="6" fill="none" stroke-linecap="round"/>
+    <circle cx="40" cy="48" r="20" fill="#E0A464"/><ellipse cx="22" cy="48" rx="7" ry="15" fill="#8B5A2B" transform="rotate(15 22 48)"/><ellipse cx="58" cy="48" rx="7" ry="15" fill="#8B5A2B" transform="rotate(-15 58 48)"/>
+    <ellipse cx="40" cy="57" rx="11" ry="8" fill="#F5D7B0"/><ellipse cx="40" cy="53" rx="4" ry="3" fill="#2A0A46"/><circle cx="33" cy="44" r="3.5" fill="#2A0A46"/><circle cx="47" cy="44" r="3.5" fill="#2A0A46"/>
+    <circle cx="34" cy="43" r="1.1" fill="#fff"/><circle cx="48" cy="43" r="1.1" fill="#fff"/><path d="M40 57 Q40 62 44 62" stroke="#2A0A46" stroke-width="1.5" fill="none"/><ellipse cx="44" cy="64" rx="3" ry="2.4" fill="#E87A9A"/>`,
+  konijn: `<ellipse cx="54" cy="74" rx="22" ry="16" fill="#F4F0EA"/><circle cx="74" cy="76" r="6" fill="#fff"/>
+    <ellipse cx="32" cy="22" rx="6" ry="18" fill="#F4F0EA"/><ellipse cx="48" cy="22" rx="6" ry="18" fill="#F4F0EA"/><ellipse cx="32" cy="22" rx="3" ry="13" fill="#F3B6C8"/><ellipse cx="48" cy="22" rx="3" ry="13" fill="#F3B6C8"/>
+    <circle cx="40" cy="52" r="17" fill="#FBF8F3"/><circle cx="34" cy="50" r="3" fill="#2A0A46"/><circle cx="46" cy="50" r="3" fill="#2A0A46"/><circle cx="35" cy="49" r="1" fill="#fff"/><circle cx="47" cy="49" r="1" fill="#fff"/>
+    <path d="M38 57 L42 57 L40 59.5 Z" fill="#E87A9A"/><circle cx="29" cy="57" r="3" fill="#F7C9D6"/><circle cx="51" cy="57" r="3" fill="#F7C9D6"/>`,
+  vogel: `<rect x="10" y="84" width="80" height="5" rx="2.5" fill="#8B5A2B"/><path d="M60 62 L84 74 L66 76 Z" fill="#1E9E6A"/>
+    <ellipse cx="48" cy="58" rx="22" ry="24" fill="#3CC47C"/><ellipse cx="50" cy="66" rx="13" ry="14" fill="#F5E66A"/><path d="M40 60 Q58 56 66 70 Q50 74 40 60 Z" fill="#23A365"/>
+    <circle cx="40" cy="48" r="4" fill="#2A0A46"/><circle cx="41" cy="47" r="1.3" fill="#fff"/><path d="M26 50 L34 46 L34 55 Z" fill="#F29A0E"/><path d="M44 82 V86 M54 82 V86" stroke="#F29A0E" stroke-width="2.5"/>`,
+  schildpad: `<ellipse cx="22" cy="70" rx="10" ry="8" fill="#7CC36B"/><circle cx="19" cy="68" r="2" fill="#2A0A46"/><path d="M15 73 Q19 75 22 73" stroke="#2A0A46" stroke-width="1.2" fill="none"/>
+    <ellipse cx="34" cy="82" rx="6" ry="4" fill="#7CC36B"/><ellipse cx="72" cy="82" rx="6" ry="4" fill="#7CC36B"/><path d="M80 74 L90 77 L80 79 Z" fill="#7CC36B"/>
+    <path d="M28 78 Q30 46 54 44 Q78 46 80 78 Z" fill="#4E8F3A"/><path d="M42 50 L54 58 L66 50 M54 58 V78 M36 66 L54 58 L72 66" stroke="#2F6B23" stroke-width="2.5" fill="none"/><rect x="26" y="76" width="56" height="5" rx="2.5" fill="#B6873E"/>`,
+  uil: `<ellipse cx="50" cy="60" rx="26" ry="30" fill="#8C6A4F"/><path d="M28 36 L32 20 L42 32 Z M72 36 L68 20 L58 32 Z" fill="#8C6A4F"/><ellipse cx="50" cy="70" rx="15" ry="17" fill="#D9C2A3"/>
+    <circle cx="39" cy="46" r="10" fill="#fff"/><circle cx="61" cy="46" r="10" fill="#fff"/><circle cx="39" cy="47" r="5.5" fill="#2A0A46"/><circle cx="61" cy="47" r="5.5" fill="#2A0A46"/><circle cx="41" cy="45" r="1.8" fill="#fff"/><circle cx="63" cy="45" r="1.8" fill="#fff"/>
+    <path d="M46 54 L54 54 L50 61 Z" fill="#F29A0E"/><path d="M42 66 L46 70 L50 66 L54 70 L58 66" stroke="#A88A6A" stroke-width="1.5" fill="none"/><path d="M40 90 V94 M60 90 V94" stroke="#F29A0E" stroke-width="3"/>`
+};
+const HUIS_SVG = {
+  huisje: `<rect width="100" height="100" fill="#BDEBFF"/><circle cx="84" cy="16" r="8" fill="#FFE27A"/><rect y="74" width="100" height="26" fill="#7CCB6A"/>
+    <rect x="18" y="44" width="64" height="38" fill="#FFF4E0" stroke="#C9A87C" stroke-width="1.5"/><path d="M12 46 L50 18 L88 46 Z" fill="#E24B4B"/><rect x="42" y="58" width="16" height="24" rx="2" fill="#8B5A2B"/>
+    <rect x="24" y="52" width="12" height="12" fill="#BDEBFF" stroke="#fff" stroke-width="2"/><rect x="64" y="52" width="12" height="12" fill="#BDEBFF" stroke="#fff" stroke-width="2"/><rect x="66" y="22" width="7" height="14" fill="#9B3A3A"/>`,
+  boomhut: `<rect width="100" height="100" fill="#CFF3FF"/><rect y="80" width="100" height="20" fill="#6DBB5C"/><rect x="44" y="38" width="12" height="46" fill="#8B5A2B"/>
+    <circle cx="50" cy="24" r="22" fill="#3FA34D"/><circle cx="30" cy="32" r="14" fill="#4DB45A"/><circle cx="70" cy="32" r="14" fill="#4DB45A"/>
+    <rect x="28" y="44" width="44" height="22" fill="#C98A4B" stroke="#8B5A2B" stroke-width="2"/><path d="M24 46 L50 32 L76 46 Z" fill="#9B5E2E"/><rect x="45" y="52" width="10" height="14" fill="#6B3E1A"/>
+    <rect x="33" y="50" width="8" height="7" fill="#FFF4C2"/><path d="M66 66 V84 M74 66 V84 M66 70 H74 M66 75 H74 M66 80 H74" stroke="#8B5A2B" stroke-width="1.8"/>`,
+  kasteel: `<rect width="100" height="100" fill="#E7DBFF"/><rect y="82" width="100" height="18" fill="#7CCB6A"/>
+    <rect x="22" y="40" width="56" height="44" fill="#C9C3D6"/><rect x="12" y="28" width="16" height="56" fill="#B7B0C8"/><rect x="72" y="28" width="16" height="56" fill="#B7B0C8"/>
+    <path d="M12 28 h4 v-5 h4 v5 h4 v-5 h4 v5 M72 28 h4 v-5 h4 v5 h4 v-5 h4 v5 M22 40 h6 v-5 h6 v5 h6 v-5 h6 v5 h6 v-5 h6 v5 h6 v-5 h6 v5" fill="#B7B0C8" stroke="#B7B0C8"/>
+    <path d="M42 84 V66 Q50 56 58 66 V84 Z" fill="#6B3E1A"/><path d="M20 12 V28 M20 12 L30 16 L20 20" stroke="#5E0696" stroke-width="2" fill="#E924D5"/><path d="M80 12 V28 M80 12 L90 16 L80 20" stroke="#5E0696" stroke-width="2" fill="#45EDFF"/>
+    <rect x="17" y="42" width="6" height="9" rx="3" fill="#5E0696"/><rect x="77" y="42" width="6" height="9" rx="3" fill="#5E0696"/>`,
+  iglo: `<rect width="100" height="100" fill="#1E2A5A"/><circle cx="20" cy="18" r="1.4" fill="#fff"/><circle cx="70" cy="12" r="1.2" fill="#fff"/><circle cx="88" cy="30" r="1.4" fill="#fff"/><circle cx="44" cy="24" r="1" fill="#fff"/>
+    <path d="M0 40 Q25 30 50 42 T100 36" stroke="#45EDFF" stroke-width="4" fill="none" opacity=".6"/><path d="M0 48 Q30 38 60 50 T100 44" stroke="#E924D5" stroke-width="3" fill="none" opacity=".45"/>
+    <rect y="76" width="100" height="24" fill="#EAF6FF"/><path d="M16 80 Q16 44 50 44 Q84 44 84 80 Z" fill="#F7FCFF"/><path d="M22 70 H78 M18 60 H82 M28 52 H72 M40 46 V52 M60 46 V52 M34 52 V60 M66 52 V60 M30 60 V70 M70 60 V70 M50 60 V70" stroke="#BFD9EA" stroke-width="1.5"/>
+    <path d="M40 80 V68 Q50 60 60 68 V80 Z" fill="#2A3B70"/>`,
+  ruimte: `<rect width="100" height="100" fill="#140A2E"/><circle cx="14" cy="14" r="1.3" fill="#fff"/><circle cx="40" cy="8" r="1" fill="#fff"/><circle cx="86" cy="20" r="1.5" fill="#fff"/><circle cx="66" cy="34" r="1" fill="#fff"/><circle cx="10" cy="44" r="1" fill="#fff"/>
+    <circle cx="80" cy="66" r="14" fill="#E924D5" opacity=".85"/><ellipse cx="80" cy="66" rx="24" ry="5" fill="none" stroke="#45EDFF" stroke-width="2"/>
+    <ellipse cx="38" cy="88" rx="46" ry="14" fill="#5B5577"/><circle cx="22" cy="86" r="4" fill="#4A4566"/><circle cx="52" cy="92" r="3" fill="#4A4566"/>
+    <path d="M24 80 Q24 52 40 52 Q56 52 56 80 Z" fill="#DDE6F5"/><circle cx="40" cy="66" r="8" fill="#45EDFF" stroke="#5E0696" stroke-width="2"/><rect x="38" y="42" width="4" height="10" fill="#9AA0AC"/><circle cx="40" cy="41" r="3" fill="#E924D5"/>`
+};
+const svg = (inhoud, extra) => `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" ${extra || ''}>${inhoud}</svg>`;
+const huisAchtergrond = id => HUIS_SVG[id] ? `url("data:image/svg+xml,${encodeURIComponent(svg(HUIS_SVG[id], 'preserveAspectRatio="xMidYMid slice"'))}")` : '';
+
 
 const BADGES = [
   {id: 'eerste',   icoon: '⭐', naam: 'Eerste ster',    tekst: 'Je eerste opdracht goed.'},
@@ -54,7 +122,9 @@ const BADGES = [
   {id: 'ster3',    icoon: '🌟', naam: 'Drie sterren',   tekst: 'Een level met 3 sterren.'},
   {id: 'spaar',    icoon: '🪙', naam: 'Spaarder',       tekst: '100 munten verdiend.'},
   {id: 'alles',    icoon: '🏆', naam: 'Alles af',       tekst: 'Alle levels gehaald.'},
-  {id: 'toets',    icoon: '🎓', naam: 'Toetsklaar',     tekst: 'De eindtoets ingeleverd.'}
+  {id: 'toets',    icoon: '🎓', naam: 'Toetsklaar',     tekst: 'De eindtoets ingeleverd.'},
+  {id: 'thuis',    icoon: '🏠', naam: 'Eigen huis',     tekst: 'Een huis gekocht voor Pi Pluis.'},
+  {id: 'dieren',   icoon: '🐾', naam: 'Dierenvriend',   tekst: '3 huisdieren gekocht.'}
 ];
 
 const ZEG = {
@@ -121,6 +191,23 @@ css.textContent = `
 .pp-lijf{position:absolute;inset:-10px -6px 2px;display:block;transform-origin:50% 100%}
 .pp-lijf img{width:100%;height:100%;object-fit:contain;object-position:center bottom;display:block;transform-origin:50% 90%}
 .pp-klein .pp-bol{width:64px;height:64px;border-width:3px}
+.pp-bol{background-size:cover;background-position:center}
+.pp img.pp-regen,.pp-ov img.pp-regen{animation:pp-regen 4s linear infinite!important}
+@keyframes pp-regen{from{filter:hue-rotate(0deg) saturate(1.3)}to{filter:hue-rotate(360deg) saturate(1.3)}}
+.pp-dier{position:absolute;left:-30px;bottom:-6px;width:58px;height:58px;pointer-events:none;animation:pp-dier 2.6s ease-in-out infinite;filter:drop-shadow(0 2px 3px rgba(0,0,0,.25))}
+.pp-dier svg{width:100%;height:100%;display:block}
+.pp-klein .pp-dier{width:32px;height:32px;left:-18px}
+@keyframes pp-dier{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+.pp-huis{position:relative;height:270px;border-radius:16px;overflow:hidden;background-size:cover;background-position:center;background-color:#CFF3FF;border:3px solid var(--paars)}
+.pp-huis .pp-h-pi{position:absolute;left:6%;bottom:4px;height:62%;filter:drop-shadow(0 4px 6px rgba(0,0,0,.25))}
+.pp-huis .pp-h-dieren{position:absolute;right:3%;bottom:4px;display:flex;gap:2px;align-items:flex-end;justify-content:flex-end;width:58%}
+.pp-huis .pp-h-dieren span{flex:0 1 60px;min-width:0;aspect-ratio:1;display:block}
+.pp-huis .pp-h-dieren svg{width:100%;height:100%;display:block}
+.pp-huis .pp-h-leeg{position:absolute;inset:auto 0 12px 0;text-align:center;font-weight:700;color:var(--paars)}
+.pp-voorbeeld{width:46px;height:46px;flex:none;border-radius:10px;overflow:hidden;background:#F6F1E7;display:grid;place-items:center}
+.pp-voorbeeld svg{width:100%;height:100%;display:block}
+.pp-voorbeeld img{width:100%;height:100%;object-fit:contain}
+@media (max-width:860px){ .pp-dier{width:40px;height:40px;left:-22px} }
 .pp-klein .pp-lijf{inset:-4px -2px 1px}
 .pp-wissel{position:absolute;left:-6px;top:-6px;width:26px;height:26px;border-radius:50%;border:2px solid var(--paars);background:#fff;color:var(--paars);font-weight:800;font-size:14px;line-height:1;cursor:pointer;padding:0}
 .pp-ballon{max-width:230px;background:#fff;color:var(--tekst);border:3px solid var(--paars);border-radius:16px 16px 4px 16px;padding:9px 12px;font-weight:700;font-size:14px;line-height:1.35;box-shadow:0 6px 18px rgba(42,10,70,.18)}
@@ -229,12 +316,23 @@ function effect(n){
     document.body.appendChild(s); setTimeout(() => s.remove(), 1900);
   }
 }
+function zetKleur(im, kl){
+  im.classList.toggle('pp-regen', kl.draai === 'regenboog');
+  im.style.filter = kl.draai === 'regenboog' || !kl.draai ? '' : `hue-rotate(${kl.draai}deg) saturate(1.15)${kl.extra ? ' ' + kl.extra : ''}`;
+}
 function zetUiterlijk(){
   const g = G(); const k = actief('kader');
   pp.classList.toggle('pp-klein', !!g.klein);
   document.body.classList.toggle('pp-groot', !g.klein);
   ppBol.classList.toggle('regenboog', k.kleur === 'regenboog');
   ppBol.style.setProperty('--pp-rand', k.kleur === 'regenboog' ? 'transparent' : k.kleur);
+  // vacht, dier en huis
+  const kl = actief('kleur');
+  document.querySelectorAll('.pp img').forEach(im => zetKleur(im, kl));
+  const h = actief('huis'); ppBol.style.backgroundImage = h.huis ? huisAchtergrond(h.huis) : '';
+  const dr = actief('dier'); let dEl = pp.querySelector('.pp-dier');
+  if (dr.dier){ if (!dEl){ dEl = document.createElement('span'); dEl.className = 'pp-dier'; dEl.setAttribute('aria-hidden', 'true'); ppBol.parentElement.appendChild(dEl); } if (dEl.dataset.d !== dr.dier){ dEl.innerHTML = svg(DIER_SVG[dr.dier]); dEl.dataset.d = dr.dier; } }
+  else if (dEl) dEl.remove();
   wissel.textContent = g.klein ? '+' : '–';
   wissel.setAttribute('aria-label', g.klein ? 'Maak Pi Pluis groter' : 'Maak Pi Pluis kleiner');
 }
@@ -316,18 +414,26 @@ function levelFeest(f, nieuw){
     ${nieuw.length ? `<p>Nieuwe ${nieuw.length === 1 ? 'badge' : 'badges'}: ${nieuw.map(b => `${b.icoon} <b>${esc(b.naam)}</b>`).join(' · ')}</p>` : ''}
     <button class="knop hoofd" id="ppVerder">Verder</button> <button class="knop paars" id="ppWinkel">Naar de winkel</button>
   </div>`);
+  d.querySelectorAll('img').forEach(im => zetKleur(im, actief('kleur')));
   d.querySelector('#ppVerder').onclick = sluit;
   d.querySelector('#ppWinkel').onclick = () => paneel('winkel');
   d.querySelector('#ppVerder').focus();
   effect(16); render();
 }
 let paneelTab = 'levels';
+function voorbeeld(soort, id){
+  const w = id ? WINKEL.find(x => x.id === id) : STANDAARD[soort]; if (!w) return '';
+  if (soort === 'dier') return `<div class="pp-voorbeeld">${w.dier ? svg(DIER_SVG[w.dier]) : ''}</div>`;
+  if (soort === 'huis') return `<div class="pp-voorbeeld">${w.huis ? svg(HUIS_SVG[w.huis], 'preserveAspectRatio="xMidYMid slice"') : ''}</div>`;
+  if (soort === 'kleur') return `<div class="pp-voorbeeld"><img class="${w.draai === 'regenboog' ? 'pp-regen' : ''}" src="${PP_SRC('blij')}" alt="" style="${w.draai && w.draai !== 'regenboog' ? `filter:hue-rotate(${w.draai}deg) saturate(1.15)${w.extra ? ' ' + w.extra : ''}` : ''}"></div>`;
+  return '';
+}
 function paneel(tab){
   if (tab) paneelTab = tab;
   const g = G();
   const kop = `<div class="pp-kop"><h2>Professor Pi Pluis</h2><button class="pp-x" id="ppX" aria-label="Sluiten">✕</button></div>
     <div class="pp-stand"><span>🪙 ${g.munten} munten</span><span>🔥 reeks ${g.reeks}</span><span>🏅 ${Object.keys(g.badges).length} van ${BADGES.length} badges</span></div>
-    <div class="pp-tabs" role="tablist">${[['levels', 'Levels'], ['badges', 'Badges'], ['winkel', 'Winkel']].map(([id, n]) => `<button role="tab" data-tab="${id}" aria-selected="${paneelTab === id}">${n}</button>`).join('')}</div>`;
+    <div class="pp-tabs" role="tablist">${[['levels', 'Levels'], ['badges', 'Badges'], ['winkel', 'Winkel'], ['huis', 'Mijn huis']].map(([id, n]) => `<button role="tab" data-tab="${id}" aria-selected="${paneelTab === id}">${n}</button>`).join('')}</div>`;
   let inhoud = '';
   if (paneelTab === 'levels'){
     inhoud = '<div class="pp-lijst">' + levelsNu().map((sec, k) => { const st = levelStand(sec);
@@ -336,22 +442,32 @@ function paneel(tab){
   } else if (paneelTab === 'badges'){
     inhoud = '<div class="pp-lijst">' + BADGES.map(b => { const h = !!g.badges[b.id];
       return `<div class="pp-rij ${h ? '' : 'dicht'}"><div class="pp-ic">${h ? b.icoon : '🔒'}</div><div class="pp-t"><b>${esc(b.naam)}</b><small>${esc(b.tekst)}</small></div>${h ? '<small>gehaald</small>' : ''}</div>`; }).join('') + '</div>';
+  } else if (paneelTab === 'huis'){
+    const h = actief('huis'); const dieren = WINKEL.filter(w => w.soort === 'dier' && heeft(w.id));
+    inhoud = `<div class="pp-huis" style="${h.huis ? `background-image:${huisAchtergrond(h.huis).replace(/"/g, "'")}` : ''}">
+      <img class="pp-h-pi" src="${PP_SRC('blij')}" alt="Pi Pluis">
+      <div class="pp-h-dieren">${dieren.map(w => `<span title="${esc(w.naam)}">${svg(DIER_SVG[w.dier])}</span>`).join('')}</div>
+      ${!h.huis && !dieren.length ? '<div class="pp-h-leeg">Koop een huis en dieren in de winkel.</div>' : ''}</div>
+      <p style="color:var(--zacht);font-size:13px;margin:10px 0 0">${h.huis ? `Pi Pluis woont in: <b>${esc(h.naam)}</b>.` : 'Pi Pluis heeft nog geen huis.'} ${dieren.length ? `Huisdieren: ${dieren.map(w => esc(w.naam)).join(', ')}.` : 'Nog geen huisdieren.'}<br>Het dier dat je kiest in de winkel loopt mee met Pi Pluis.</p>`;
   } else {
-    const soorten = [['kunstje', 'Kunstjes: dit doet Pi Pluis als je het in één keer goed hebt'], ['effect', 'Tovereffecten'], ['kader', 'Kaders']];
+    const soorten = [['kleur', 'Kleur van Pi Pluis'], ['dier', 'Huisdieren: dit dier loopt met Pi Pluis mee'], ['huis', 'Huizen: hier woont Pi Pluis'], ['kunstje', 'Kunstjes: dit doet Pi Pluis als je het in één keer goed hebt'], ['effect', 'Tovereffecten'], ['kader', 'Kaders']];
     inhoud = soorten.map(([soort, titel]) => {
       const std = STANDAARD[soort]; const aanId = (g.aan[soort] && heeft(g.aan[soort])) ? g.aan[soort] : '';
       const rij = (id, naam, tekst, prijs) => { const mijn = !id || heeft(id); const aan = aanId === id;
         const knop = aan ? '<button class="aan" disabled>In gebruik</button>' : mijn ? `<button class="kies" data-kies="${soort}:${id}">Gebruik</button>` : `<button data-koop="${id}" ${g.munten < prijs ? 'disabled' : ''}>🪙 ${prijs}</button>`;
-        return `<div class="pp-rij"><div class="pp-t"><b>${esc(naam)}</b><small>${esc(tekst)}${!mijn && g.munten < prijs ? ` Nog ${prijs - g.munten} munten sparen.` : ''}</small></div>${knop}</div>`; };
+        return `<div class="pp-rij">${voorbeeld(soort, id)}<div class="pp-t"><b>${esc(naam)}</b><small>${esc(tekst)}${!mijn && g.munten < prijs ? ` Nog ${prijs - g.munten} munten sparen.` : ''}</small></div>${knop}</div>`; };
       return `<div class="pp-soort">${titel}</div><div class="pp-lijst">${rij('', std.naam, 'Deze heb je al.', 0)}${WINKEL.filter(w => w.soort === soort).map(w => rij(w.id, w.naam, w.tekst, w.prijs)).join('')}</div>`;
     }).join('');
   }
   const d = venster(kop + inhoud);
   d.querySelector('#ppX').onclick = sluit;
+  d.querySelectorAll('.pp-huis img').forEach(im => zetKleur(im, actief('kleur')));
   d.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => paneel(b.dataset.tab));
   d.querySelectorAll('[data-koop]').forEach(b => b.onclick = () => {
     const w = WINKEL.find(x => x.id === b.dataset.koop); const g2 = G(); if (!w || heeft(w.id) || g2.munten < w.prijs) return;
-    g2.munten -= w.prijs; g2.gekocht.push(w.id); g2.aan[w.soort] = w.id; bewaar();
+    g2.munten -= w.prijs; g2.gekocht.push(w.id); g2.aan[w.soort] = w.id;
+    const nb = []; if (w.soort === 'huis') geefBadge('thuis', nb); if (WINKEL.filter(x => x.soort === 'dier' && g2.gekocht.includes(x.id)).length >= 3) geefBadge('dieren', nb);
+    bewaar(); if (nb.length) setTimeout(() => badgeMelding(nb), 1500);
     zetUiterlijk(); toonHud(); paneel('winkel');
     zeg(w.pose || 'blij', kies(ZEG.gekocht), 'goed'); effect(8);
   });
