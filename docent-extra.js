@@ -41,16 +41,45 @@ function samenvatting(d){
 const kopRij = document.querySelector('#vRijen').closest('table').querySelector('thead tr');
 const laatste = kopRij.lastElementChild;
 ['Niveau', 'Route', 'Uitleg', 'Hints', 'Hulp Pi Pluis', 'Munten', 'Badges', 'Eindtoets'].forEach(t => { const th = document.createElement('th'); th.textContent = t; kopRij.insertBefore(th, laatste); });
+// kolom Score direct na de naam, en naam + score vast bij horizontaal scrollen
+const vTabel = document.querySelector('#vRijen').closest('table'); vTabel.classList.add('vast-tabel');
+{ const th = document.createElement('th'); th.textContent = 'Score'; th.className = 'vast2'; kopRij.children[1].classList.add('vast1'); kopRij.children[0].classList.add('vast0'); kopRij.children[1].after(th); }
+const vastCss = document.createElement('style');
+vastCss.textContent = `
+.vast-tabel .vast0,.vast-tabel .vast1,.vast-tabel .vast2{position:sticky;background:#fff;z-index:2}
+.vast-tabel thead .vast0,.vast-tabel thead .vast1,.vast-tabel thead .vast2{z-index:3}
+.vast-tabel .vast0{left:0}
+.vast-tabel .vast1{left:var(--v1,44px)}
+.vast-tabel .vast2{left:var(--v2,200px);box-shadow:6px 0 6px -4px rgba(42,10,70,.18)}
+.vast-tabel tbody tr:hover td{background:#FBF7FE}
+.score-pt{font-weight:800;color:var(--paars);white-space:nowrap}
+.score-bar{display:block;height:6px;border-radius:3px;background:var(--lijn);margin-top:4px;width:90px;overflow:hidden}
+.score-bar i{display:block;height:100%;background:var(--goed)}
+.score-sub{display:block;font-size:12px;color:var(--zacht);white-space:nowrap}
+.score-cijfer{display:inline-block;margin-top:3px;font-size:12px;font-weight:800;border-radius:8px;padding:1px 7px;background:#eaf8f1;color:var(--goed)}
+.score-cijfer.laag{background:#fdeced;color:var(--fout)}`;
+document.head.appendChild(vastCss);
+function zetVastePlekken(){
+  const r = vTabel.querySelector('thead tr'); if (!r) return;
+  const w0 = r.children[0].getBoundingClientRect().width, w1 = r.children[1].getBoundingClientRect().width;
+  vTabel.style.setProperty('--v1', w0 + 'px'); vTabel.style.setProperty('--v2', (w0 + w1) + 'px');
+}
+addEventListener('resize', zetVastePlekken);
 
 const _toonVoortgang = toonVoortgang;
 toonVoortgang = function(){
   const r = _toonVoortgang.apply(this, arguments);
   try {
     document.querySelectorAll('#vRijen tr').forEach(tr => {
-      const cb = tr.querySelector('input[data-code]'); if (!cb){ const td = tr.querySelector('td[colspan]'); if (td) td.colSpan = 15; return; }
+      const cb = tr.querySelector('input[data-code]'); if (!cb){ const td = tr.querySelector('td[colspan]'); if (td) td.colSpan = 16; return; }
       const rij = vData.find(x => x.code === cb.dataset.code); if (!rij) return;
       const d0 = rij.data || {}; const s = samenvatting(d0); const eind = tr.lastElementChild;
       if (s.totaal) tr.children[4].textContent = `${s.af} / ${s.totaal}`;
+      // score-kolom na de naam
+      const pnt = s.opdr.reduce((t, [, x]) => t + punten(x), 0), max = (s.totaal || s.opdr.length) * 2, pct = max ? Math.round(pnt / max * 100) : 0;
+      const sc = document.createElement('td'); sc.className = 'vast2';
+      sc.innerHTML = `<span class="score-pt">${pnt} / ${max} pt</span><span class="score-bar" aria-hidden="true"><i style="width:${pct}%"></i></span><span class="score-sub">${pct}% · ${s.af} opdr. af</span>${s.cijfer != null ? `<span class="score-cijfer${s.cijfer < 5.5 ? ' laag' : ''}">toets ${s.cijfer.toFixed(1).replace('.', ',')}</span>` : ''}`;
+      tr.children[0].classList.add('vast0'); tr.children[1].classList.add('vast1'); tr.children[1].after(sc);
       [d0.niveau === 'k' ? 'Kader' : d0.niveau === 'b' ? 'Basis' : '–', s.routes.length ? s.routes.map(x => `L${x.level} ${ROUTE_KORT[x.r]}`).join(', ') : '–',
        s.uitlegTot ? `${s.uitlegKlaar} van 5 bekeken` + (s.uitlegFout ? ` (${s.uitlegFout}× fout)` : '') : '–',
        s.hints, s.hulp, s.munten, s.badges.length,
@@ -60,6 +89,7 @@ toonVoortgang = function(){
       knop.onclick = () => toonAlles(rij.code); eind.prepend(knop, ' ');
       const naamTd = tr.children[1]; if (naamTd && !naamTd.querySelector('.ov-naam')){ const nb = document.createElement('button'); nb.className = 'ov-naam'; nb.textContent = naamTd.textContent; nb.title = 'Bekijk wat deze leerling gemaakt heeft'; nb.onclick = () => toonAlles(rij.code); naamTd.textContent = ''; naamTd.appendChild(nb); }
     });
+  zetVastePlekken();
   } catch (e) { console.error('Docent extra:', e); }
   return r;
 };
