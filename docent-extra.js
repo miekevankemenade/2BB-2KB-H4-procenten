@@ -10,13 +10,14 @@ if (typeof toonVoortgang !== 'function') return;
 const ROUTE = {o: 'Stap voor stap (ondersteunend)', d: 'Hoofdroute (doorlopend)', u: 'Sterrenroute (uitdagend)'};
 const ROUTE_KORT = {o: 'Ondersteunend', d: 'Doorlopend', u: 'Uitdagend'};
 const BADGE = {eerste: 'Eerste ster', ineens5: 'In één keer', reeks3: 'Reeks van 3', reeks5: 'Reeks van 5', doorzet: 'Doorzetter', uitleg: 'Goed opgelet', reken: 'Nette rekenaar',
-  level: 'Level gehaald', zonder: 'Zonder hint', ster3: 'Drie sterren', spaar: 'Spaarder', alles: 'Alles af', toets: 'Toetsklaar', thuis: 'Eigen huis', dieren: 'Dierenvriend', opweg: 'Op weg'};
+  level: 'Level gehaald', zonder: 'Zonder hint', ster3: 'Drie sterren', spaar: 'Spaarder', alles: 'Alles af', toets: 'Toetsklaar', thuis: 'Eigen huis', dieren: 'Dierenvriend', opweg: 'Op weg', stijl: 'Eigen stijl'};
 const WINKEL = {'k-juichen': 'Juichsprong', 'k-knipoog': 'Knipoog', 'k-strooien': 'Sterrenstrooier', 'k-toveren': 'Toverstaf', 'e-som': 'Plus en min', 'e-confetti': 'Confetti', 'e-pi': 'Pi-regen',
   'r-roze': 'Roze kader', 'r-cyaan': 'Blauw kader', 'r-goud': 'Gouden kader', 'r-regen': 'Regenboogkader',
   'c-roze': 'Roze vacht', 'c-blauw': 'Blauwe vacht', 'c-groen': 'Groene vacht', 'c-paars': 'Paarse vacht', 'c-goud': 'Gouden vacht', 'c-regen': 'Regenboogvacht',
   'd-kat': 'Kat', 'd-hond': 'Hond', 'd-konijn': 'Konijn', 'd-vogel': 'Parkiet', 'd-schild': 'Schildpad', 'd-uil': 'Uil',
   'h-huisje': 'Huisje', 'h-boomhut': 'Boomhut', 'h-iglo': 'Iglo', 'h-kasteel': 'Kasteel', 'h-ruimte': 'Ruimtehuis',
-  'v-step': 'Step', 'v-skate': 'Skateboard', 'v-fiets': 'Fiets', 'v-scooter': 'Scooter', 'v-auto': 'Auto', 'v-ballon': 'Luchtballon', 'v-raket': 'Raket'};
+  'v-step': 'Step', 'v-skate': 'Skateboard', 'v-fiets': 'Fiets', 'v-scooter': 'Scooter', 'v-auto': 'Auto', 'v-ballon': 'Luchtballon', 'v-raket': 'Raket',
+  't-oceaan': 'Thema Oceaan', 't-bos': 'Thema Bos', 't-snoep': 'Thema Snoep', 't-zon': 'Thema Zonsondergang', 't-ijs': 'Thema IJs', 't-nacht': 'Thema Nacht'};
 const punten = x => { if (!x || !x.opgelost) return 0; if ('toetsGoed' in x) return x.toetsGoed ? 2 : 0; const f = (x.pogingen || []).filter(p => !p.goed).length; return (f === 0 && !x.hint) ? 2 : f <= 1 ? 1 : 0; };
 const tijd = ms => { const s = Math.round((ms || 0) / 1000); return s < 60 ? s + ' s' : Math.floor(s / 60) + ' min ' + (s % 60) + ' s'; };
 

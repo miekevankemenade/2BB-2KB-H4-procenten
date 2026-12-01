@@ -61,11 +61,17 @@ const WINKEL = [
   {id: 'v-scooter',  soort: 'voertuig', naam: 'Scooter',        prijs: 150, voertuig: 'scooter', tekst: 'Een cyaan scooter.'},
   {id: 'v-auto',     soort: 'voertuig', naam: 'Auto',           prijs: 220, voertuig: 'auto',    tekst: 'Een kleine paarse auto.'},
   {id: 'v-ballon',   soort: 'voertuig', naam: 'Luchtballon',    prijs: 280, voertuig: 'ballon',  tekst: 'Een luchtballon die zweeft.'},
-  {id: 'v-raket',    soort: 'voertuig', naam: 'Raket',          prijs: 350, voertuig: 'raket',   tekst: 'Een raket naar de maan.'}
+  {id: 'v-raket',    soort: 'voertuig', naam: 'Raket',          prijs: 350, voertuig: 'raket',   tekst: 'Een raket naar de maan.'},
+  {id: 't-oceaan',   soort: 'thema', naam: 'Oceaan',          prijs: 80,  kleuren: {paars: '#0B4F8A', roze: '#0FA3B1', cyaan: '#7FE7F2', bg: '#EEF8FC', lijn: '#CFE6F0', tekst: '#0B2A40', zacht: '#4D6B80', 'paars-licht': '#E1EFF8', 'roze-licht': '#DDF5F7', 'cyaan-licht': '#E4FBFD'}, tekst: 'Blauw en zeegroen, zoals de zee.'},
+  {id: 't-bos',      soort: 'thema', naam: 'Bos',             prijs: 80,  kleuren: {paars: '#1F6B3A', roze: '#D9692A', cyaan: '#A8E6A1', bg: '#F2F8EE', lijn: '#D3E6CB', tekst: '#173322', zacht: '#56705C', 'paars-licht': '#E3F1E6', 'roze-licht': '#FBEADF', 'cyaan-licht': '#EAF8E7'}, tekst: 'Groen en oranje, zoals in het bos.'},
+  {id: 't-snoep',    soort: 'thema', naam: 'Snoep',           prijs: 100, kleuren: {paars: '#B0287A', roze: '#F2508F', cyaan: '#FFD35C', bg: '#FFF4F8', lijn: '#F6D6E4', tekst: '#4A1033', zacht: '#8A5A72', 'paars-licht': '#FBE3F0', 'roze-licht': '#FFE4EE', 'cyaan-licht': '#FFF6D9'}, tekst: 'Roze en geel, zo zoet als snoep.'},
+  {id: 't-zon',      soort: 'thema', naam: 'Zonsondergang',   prijs: 120, kleuren: {paars: '#9A2E1C', roze: '#E8592A', cyaan: '#FFC857', bg: '#FFF6EE', lijn: '#F4DCC8', tekst: '#3E1A10', zacht: '#80594A', 'paars-licht': '#F8E4DE', 'roze-licht': '#FDE6DC', 'cyaan-licht': '#FFF2D6'}, tekst: 'Warme kleuren van de avondzon.'},
+  {id: 't-ijs',      soort: 'thema', naam: 'IJs',             prijs: 120, kleuren: {paars: '#3C4FA8', roze: '#7B8CE0', cyaan: '#BFEFFF', bg: '#F5F8FF', lijn: '#DCE3F7', tekst: '#1B2350', zacht: '#5B6490', 'paars-licht': '#E6EAFA', 'roze-licht': '#ECEFFD', 'cyaan-licht': '#EAF9FF'}, tekst: 'Koel blauw, zo fris als ijs.'},
+  {id: 't-nacht',    soort: 'thema', naam: 'Nacht',           prijs: 200, kleuren: {paars: '#2E2378', roze: '#D63CB8', cyaan: '#8FE3FF', bg: '#E8E5F6', lijn: '#C9C2E6', tekst: '#1A1240', zacht: '#5A5285', 'paars-licht': '#DCD7F2', 'roze-licht': '#F4DDF0', 'cyaan-licht': '#E0F7FF'}, tekst: 'Donkerblauw en sterren, zoals de nacht.'}
 ];
 const PP_SRC = n => (typeof PP_PLAATJES !== 'undefined' ? PP_PLAATJES[n] : MAP + n + '.webp');
 const STANDAARD = {kunstje: {naam: 'Blij', pose: 'blij'}, effect: {naam: 'Sterren', tekens: ['⭐', '✨']}, kader: {naam: 'Paars kader', kleur: '#5E0696'},
-  kleur: {naam: 'Oranje vacht', draai: 0}, dier: {naam: 'Geen dier', dier: ''}, huis: {naam: 'Geen huis', huis: ''}, voertuig: {naam: 'Geen voertuig', voertuig: ''}};
+  kleur: {naam: 'Oranje vacht', draai: 0}, dier: {naam: 'Geen dier', dier: ''}, huis: {naam: 'Geen huis', huis: ''}, voertuig: {naam: 'Geen voertuig', voertuig: ''}, thema: {naam: 'Huisstijl', kleuren: null}};
 /* ---------- tekeningen voor dieren en huizen (eigen SVG, viewBox 0 0 100 100) ---------- */
 const DIER_SVG = {
   kat: `<ellipse cx="55" cy="72" rx="26" ry="18" fill="#9AA0AC"/><path d="M78 70 Q96 60 90 40" stroke="#9AA0AC" stroke-width="7" fill="none" stroke-linecap="round"/>
@@ -149,7 +155,8 @@ const BADGES = [
   {id: 'toets',    icoon: '🎓', naam: 'Toetsklaar',     tekst: 'De eindtoets ingeleverd.'},
   {id: 'thuis',    icoon: '🏠', naam: 'Eigen huis',     tekst: 'Een huis gekocht voor Pi Pluis.'},
   {id: 'dieren',   icoon: '🐾', naam: 'Dierenvriend',   tekst: '3 huisdieren gekocht.'},
-  {id: 'opweg',    icoon: '🚀', naam: 'Op weg',         tekst: 'Een voertuig gekocht voor Pi Pluis.'}
+  {id: 'opweg',    icoon: '🚀', naam: 'Op weg',         tekst: 'Een voertuig gekocht voor Pi Pluis.'},
+  {id: 'stijl',    icoon: '🎨', naam: 'Eigen stijl',    tekst: 'Een thema gekocht voor de pagina.'}
 ];
 
 const ZEG = {
@@ -216,6 +223,12 @@ css.textContent = `
 .pp-lijf{position:absolute;inset:-10px -6px 2px;display:block;transform-origin:50% 100%}
 .pp-lijf img{width:100%;height:100%;object-fit:contain;object-position:center bottom;display:block;transform-origin:50% 90%}
 .pp-klein .pp-bol{width:64px;height:64px;border-width:3px}
+body.thema-donker .lees,body.thema-donker input.inv,body.thema-donker .optie,body.thema-donker .zet-uit-tabel,body.thema-donker .stap select,body.thema-donker input.asvak,
+body.thema-donker .ov-doos,body.thema-donker .tegel,body.thema-donker .analyse,body.thema-donker .pp-ballon,body.thema-donker .pp-niv,body.thema-donker select,body.thema-donker input,body.thema-donker textarea{background:var(--vlak)!important;color:var(--tekst)!important}
+body.thema-donker .pp-rij button:disabled{background:var(--lijn)}
+body.thema-donker .pp-wissel{background:var(--vlak)}
+.pp-staal{display:flex;gap:2px;width:46px;height:46px;flex:none;border-radius:10px;overflow:hidden;border:1px solid rgba(0,0,0,.08)}
+.pp-staal i{flex:1}
 .pp-bol{background-size:cover;background-position:center}
 .pp img.pp-regen,.pp-ov img.pp-regen{animation:pp-regen 4s linear infinite!important}
 @keyframes pp-regen{from{filter:hue-rotate(0deg) saturate(1.3)}to{filter:hue-rotate(360deg) saturate(1.3)}}
@@ -355,12 +368,21 @@ function zetKleur(im, kl){
   im.classList.toggle('pp-regen', kl.draai === 'regenboog');
   im.style.filter = kl.draai === 'regenboog' || !kl.draai ? '' : `hue-rotate(${kl.draai}deg) saturate(1.15)${kl.extra ? ' ' + kl.extra : ''}`;
 }
+const THEMA_VARS = ['paars', 'roze', 'cyaan', 'bg', 'vlak', 'lijn', 'tekst', 'zacht', 'paars-licht', 'roze-licht', 'cyaan-licht', 'goed', 'fout'];
+function zetThema(t){
+  const root = document.documentElement;
+  THEMA_VARS.forEach(v => root.style.removeProperty('--' + v));
+  if (t && t.kleuren) Object.entries(t.kleuren).forEach(([k, v]) => root.style.setProperty('--' + k, v));
+  document.body.classList.toggle('thema-donker', !!(t && t.donker));
+  root.style.colorScheme = t && t.donker ? 'dark' : '';
+}
 function zetUiterlijk(){
   const g = G(); const k = actief('kader');
   pp.classList.toggle('pp-klein', !!g.klein);
   document.body.classList.toggle('pp-groot', !g.klein);
   ppBol.classList.toggle('regenboog', k.kleur === 'regenboog');
   ppBol.style.setProperty('--pp-rand', k.kleur === 'regenboog' ? 'transparent' : k.kleur);
+  zetThema(actief('thema'));
   // vacht, dier en huis
   const kl = actief('kleur');
   document.querySelectorAll('.pp img').forEach(im => zetKleur(im, kl));
@@ -463,6 +485,7 @@ function voorbeeld(soort, id){
   const w = id ? WINKEL.find(x => x.id === id) : STANDAARD[soort]; if (!w) return '';
   if (soort === 'dier') return `<div class="pp-voorbeeld">${w.dier ? svg(DIER_SVG[w.dier]) : ''}</div>`;
   if (soort === 'huis') return `<div class="pp-voorbeeld">${w.huis ? svg(HUIS_SVG[w.huis], 'preserveAspectRatio="xMidYMid slice"') : ''}</div>`;
+  if (soort === 'thema'){ const k = Object.assign({paars: '#5E0696', roze: '#E924D5', cyaan: '#45EDFF', bg: '#FBF7FE'}, w.kleuren || {}); return `<div class="pp-staal" aria-hidden="true"><i style="background:${k.bg}"></i><i style="background:${k.paars}"></i><i style="background:${k.roze}"></i><i style="background:${k.cyaan}"></i></div>`; }
   if (soort === 'voertuig') return `<div class="pp-voorbeeld">${w.voertuig ? svg(VOERTUIG_SVG[w.voertuig]) : ''}</div>`;
   if (soort === 'kleur') return `<div class="pp-voorbeeld"><img class="${w.draai === 'regenboog' ? 'pp-regen' : ''}" src="${PP_SRC('blij')}" alt="" style="${w.draai && w.draai !== 'regenboog' ? `filter:hue-rotate(${w.draai}deg) saturate(1.15)${w.extra ? ' ' + w.extra : ''}` : ''}"></div>`;
   return '';
@@ -490,7 +513,7 @@ function paneel(tab){
       ${!h.huis && !dieren.length && !actief('voertuig').voertuig ? '<div class="pp-h-leeg">Koop een huis, dieren en een voertuig in de winkel.</div>' : ''}</div>
       <p style="color:var(--zacht);font-size:13px;margin:10px 0 0">${h.huis ? `Pi Pluis woont in: <b>${esc(h.naam)}</b>.` : 'Pi Pluis heeft nog geen huis.'} ${dieren.length ? `Huisdieren: ${dieren.map(w => esc(w.naam)).join(', ')}.` : 'Nog geen huisdieren.'} ${actief('voertuig').voertuig ? `Voertuig: ${esc(actief('voertuig').naam)}.` : ''}<br>Het dier dat je kiest in de winkel loopt mee met Pi Pluis.</p>`;
   } else {
-    const soorten = [['kleur', 'Kleur van Pi Pluis'], ['dier', 'Huisdieren: dit dier loopt met Pi Pluis mee'], ['huis', 'Huizen: hier woont Pi Pluis'], ['voertuig', 'Voertuigen: hiermee gaat Pi Pluis op pad'], ['kunstje', 'Kunstjes: dit doet Pi Pluis als je het in één keer goed hebt'], ['effect', 'Tovereffecten'], ['kader', 'Kaders']];
+    const soorten = [['thema', 'Thema: de kleuren van de hele pagina'], ['kleur', 'Kleur van Pi Pluis'], ['dier', 'Huisdieren: dit dier loopt met Pi Pluis mee'], ['huis', 'Huizen: hier woont Pi Pluis'], ['voertuig', 'Voertuigen: hiermee gaat Pi Pluis op pad'], ['kunstje', 'Kunstjes: dit doet Pi Pluis als je het in één keer goed hebt'], ['effect', 'Tovereffecten'], ['kader', 'Kaders']];
     inhoud = soorten.map(([soort, titel]) => {
       const std = STANDAARD[soort]; const aanId = (g.aan[soort] && heeft(g.aan[soort])) ? g.aan[soort] : '';
       const rij = (id, naam, tekst, prijs) => { const mijn = !id || heeft(id); const aan = aanId === id;
@@ -506,7 +529,7 @@ function paneel(tab){
   d.querySelectorAll('[data-koop]').forEach(b => b.onclick = () => {
     const w = WINKEL.find(x => x.id === b.dataset.koop); const g2 = G(); if (!w || heeft(w.id) || g2.munten < w.prijs) return;
     g2.munten -= w.prijs; g2.gekocht.push(w.id); g2.aan[w.soort] = w.id;
-    const nb = []; if (w.soort === 'huis') geefBadge('thuis', nb); if (w.soort === 'voertuig') geefBadge('opweg', nb); if (WINKEL.filter(x => x.soort === 'dier' && g2.gekocht.includes(x.id)).length >= 3) geefBadge('dieren', nb);
+    const nb = []; if (w.soort === 'huis') geefBadge('thuis', nb); if (w.soort === 'voertuig') geefBadge('opweg', nb); if (w.soort === 'thema') geefBadge('stijl', nb); if (WINKEL.filter(x => x.soort === 'dier' && g2.gekocht.includes(x.id)).length >= 3) geefBadge('dieren', nb);
     bewaar(); if (nb.length) setTimeout(() => badgeMelding(nb), 1500);
     zetUiterlijk(); toonHud(); paneel('winkel');
     zeg(w.pose || 'blij', kies(ZEG.gekocht), 'goed'); effect(8);
