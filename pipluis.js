@@ -54,11 +54,18 @@ const WINKEL = [
   {id: 'h-boomhut',  soort: 'huis',    naam: 'Boomhut',         prijs: 120, huis: 'boomhut',   tekst: 'Een hut hoog in de boom.'},
   {id: 'h-iglo',     soort: 'huis',    naam: 'Iglo',            prijs: 150, huis: 'iglo',      tekst: 'Een iglo onder het noorderlicht.'},
   {id: 'h-kasteel',  soort: 'huis',    naam: 'Kasteel',         prijs: 250, huis: 'kasteel',   tekst: 'Een kasteel met vlaggen.'},
-  {id: 'h-ruimte',   soort: 'huis',    naam: 'Ruimtehuis',      prijs: 300, huis: 'ruimte',    tekst: 'Een huis op de maan.'}
+  {id: 'h-ruimte',   soort: 'huis',    naam: 'Ruimtehuis',      prijs: 300, huis: 'ruimte',    tekst: 'Een huis op de maan.'},
+  {id: 'v-step',     soort: 'voertuig', naam: 'Step',           prijs: 50,  voertuig: 'step',    tekst: 'Een snelle step.'},
+  {id: 'v-skate',    soort: 'voertuig', naam: 'Skateboard',     prijs: 70,  voertuig: 'skate',   tekst: 'Een skateboard met roze wielen.'},
+  {id: 'v-fiets',    soort: 'voertuig', naam: 'Fiets',          prijs: 90,  voertuig: 'fiets',   tekst: 'Een fiets met een bel.'},
+  {id: 'v-scooter',  soort: 'voertuig', naam: 'Scooter',        prijs: 150, voertuig: 'scooter', tekst: 'Een cyaan scooter.'},
+  {id: 'v-auto',     soort: 'voertuig', naam: 'Auto',           prijs: 220, voertuig: 'auto',    tekst: 'Een kleine paarse auto.'},
+  {id: 'v-ballon',   soort: 'voertuig', naam: 'Luchtballon',    prijs: 280, voertuig: 'ballon',  tekst: 'Een luchtballon die zweeft.'},
+  {id: 'v-raket',    soort: 'voertuig', naam: 'Raket',          prijs: 350, voertuig: 'raket',   tekst: 'Een raket naar de maan.'}
 ];
 const PP_SRC = n => (typeof PP_PLAATJES !== 'undefined' ? PP_PLAATJES[n] : MAP + n + '.webp');
 const STANDAARD = {kunstje: {naam: 'Blij', pose: 'blij'}, effect: {naam: 'Sterren', tekens: ['⭐', '✨']}, kader: {naam: 'Paars kader', kleur: '#5E0696'},
-  kleur: {naam: 'Oranje vacht', draai: 0}, dier: {naam: 'Geen dier', dier: ''}, huis: {naam: 'Geen huis', huis: ''}};
+  kleur: {naam: 'Oranje vacht', draai: 0}, dier: {naam: 'Geen dier', dier: ''}, huis: {naam: 'Geen huis', huis: ''}, voertuig: {naam: 'Geen voertuig', voertuig: ''}};
 /* ---------- tekeningen voor dieren en huizen (eigen SVG, viewBox 0 0 100 100) ---------- */
 const DIER_SVG = {
   kat: `<ellipse cx="55" cy="72" rx="26" ry="18" fill="#9AA0AC"/><path d="M78 70 Q96 60 90 40" stroke="#9AA0AC" stroke-width="7" fill="none" stroke-linecap="round"/>
@@ -105,6 +112,23 @@ const HUIS_SVG = {
     <ellipse cx="38" cy="88" rx="46" ry="14" fill="#5B5577"/><circle cx="22" cy="86" r="4" fill="#4A4566"/><circle cx="52" cy="92" r="3" fill="#4A4566"/>
     <path d="M24 80 Q24 52 40 52 Q56 52 56 80 Z" fill="#DDE6F5"/><circle cx="40" cy="66" r="8" fill="#45EDFF" stroke="#5E0696" stroke-width="2"/><rect x="38" y="42" width="4" height="10" fill="#9AA0AC"/><circle cx="40" cy="41" r="3" fill="#E924D5"/>`
 };
+const VOERTUIG_SVG = {
+  step: `<rect x="18" y="74" width="58" height="6" rx="3" fill="#E924D5"/><path d="M72 76 L66 22" stroke="#5E0696" stroke-width="5" stroke-linecap="round"/><path d="M56 22 H76" stroke="#2A0A46" stroke-width="6" stroke-linecap="round"/>
+    <circle cx="24" cy="84" r="9" fill="#2A0A46"/><circle cx="24" cy="84" r="4" fill="#C9C3D6"/><circle cx="74" cy="84" r="9" fill="#2A0A46"/><circle cx="74" cy="84" r="4" fill="#C9C3D6"/>`,
+  skate: `<path d="M10 64 Q14 74 24 74 H76 Q86 74 90 64" stroke="#5E0696" stroke-width="7" fill="none" stroke-linecap="round"/><path d="M20 70 H80" stroke="#45EDFF" stroke-width="3"/>
+    <rect x="24" y="76" width="8" height="5" fill="#9AA0AC"/><rect x="68" y="76" width="8" height="5" fill="#9AA0AC"/><circle cx="28" cy="86" r="7" fill="#E924D5"/><circle cx="72" cy="86" r="7" fill="#E924D5"/><circle cx="28" cy="86" r="2.5" fill="#fff"/><circle cx="72" cy="86" r="2.5" fill="#fff"/>`,
+  fiets: `<circle cx="24" cy="70" r="16" fill="none" stroke="#2A0A46" stroke-width="4"/><circle cx="76" cy="70" r="16" fill="none" stroke="#2A0A46" stroke-width="4"/><circle cx="24" cy="70" r="2.5" fill="#2A0A46"/><circle cx="76" cy="70" r="2.5" fill="#2A0A46"/>
+    <path d="M24 70 L42 44 L68 44 L76 70 M42 44 L50 70 L68 44 M50 70 L24 70" stroke="#E924D5" stroke-width="4.5" fill="none" stroke-linejoin="round"/><path d="M40 36 H50 M66 44 L62 30 H72" stroke="#5E0696" stroke-width="4.5" stroke-linecap="round" fill="none"/><circle cx="72" cy="30" r="3" fill="#F2B90E"/>`,
+  scooter: `<path d="M20 74 Q20 56 36 56 H58 L66 34 H74" stroke="#2BB7C9" stroke-width="7" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M14 70 Q16 54 40 54 H60 Q76 54 82 70 Z" fill="#45EDFF"/><rect x="30" y="46" width="22" height="7" rx="3.5" fill="#2A0A46"/>
+    <circle cx="72" cy="31" r="4" fill="#FFE27A"/><circle cx="24" cy="78" r="10" fill="#2A0A46"/><circle cx="24" cy="78" r="4" fill="#C9C3D6"/><circle cx="76" cy="78" r="10" fill="#2A0A46"/><circle cx="76" cy="78" r="4" fill="#C9C3D6"/>`,
+  auto: `<path d="M8 72 V58 Q8 52 16 50 L28 36 Q32 32 40 32 H64 Q72 32 76 38 L84 50 Q92 52 92 60 V72 Z" fill="#5E0696"/><path d="M32 38 H48 V50 H22 Z M54 38 H66 Q70 38 72 42 L78 50 H54 Z" fill="#BDEBFF"/>
+    <rect x="84" y="56" width="8" height="5" rx="2" fill="#FFE27A"/><rect x="8" y="56" width="6" height="5" rx="2" fill="#E24B4B"/><path d="M50 52 V70" stroke="#4A0478" stroke-width="1.5"/>
+    <circle cx="28" cy="74" r="10" fill="#2A0A46"/><circle cx="28" cy="74" r="4.5" fill="#C9C3D6"/><circle cx="72" cy="74" r="10" fill="#2A0A46"/><circle cx="72" cy="74" r="4.5" fill="#C9C3D6"/>`,
+  ballon: `<path d="M50 8 C24 8 18 34 30 50 L42 64 H58 L70 50 C82 34 76 8 50 8 Z" fill="#E924D5"/><path d="M50 8 C40 14 38 40 44 64 M50 8 C60 14 62 40 56 64" stroke="#45EDFF" stroke-width="5" fill="none"/>
+    <path d="M42 64 L42 74 M58 64 L58 74" stroke="#8B5A2B" stroke-width="1.5"/><rect x="38" y="74" width="24" height="16" rx="3" fill="#C98A4B" stroke="#8B5A2B" stroke-width="1.5"/><path d="M38 80 H62" stroke="#8B5A2B" stroke-width="1.2"/>`,
+  raket: `<path d="M50 6 Q68 20 66 58 H34 Q32 20 50 6 Z" fill="#F4F0EA" stroke="#C9C3D6" stroke-width="1.5"/><path d="M50 6 Q60 12 63 26 H37 Q40 12 50 6 Z" fill="#E924D5"/><circle cx="50" cy="38" r="7" fill="#45EDFF" stroke="#5E0696" stroke-width="2.5"/>
+    <path d="M34 46 L20 64 L34 60 Z M66 46 L80 64 L66 60 Z" fill="#5E0696"/><rect x="40" y="58" width="20" height="6" fill="#9AA0AC"/><path d="M42 64 Q50 92 58 64 Z" fill="#F29A0E"/><path d="M46 64 Q50 80 54 64 Z" fill="#FFE27A"/>`
+};
 const svg = (inhoud, extra) => `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" ${extra || ''}>${inhoud}</svg>`;
 const huisAchtergrond = id => HUIS_SVG[id] ? `url("data:image/svg+xml,${encodeURIComponent(svg(HUIS_SVG[id], 'preserveAspectRatio="xMidYMid slice"'))}")` : '';
 
@@ -124,7 +148,8 @@ const BADGES = [
   {id: 'alles',    icoon: '🏆', naam: 'Alles af',       tekst: 'Alle levels gehaald.'},
   {id: 'toets',    icoon: '🎓', naam: 'Toetsklaar',     tekst: 'De eindtoets ingeleverd.'},
   {id: 'thuis',    icoon: '🏠', naam: 'Eigen huis',     tekst: 'Een huis gekocht voor Pi Pluis.'},
-  {id: 'dieren',   icoon: '🐾', naam: 'Dierenvriend',   tekst: '3 huisdieren gekocht.'}
+  {id: 'dieren',   icoon: '🐾', naam: 'Dierenvriend',   tekst: '3 huisdieren gekocht.'},
+  {id: 'opweg',    icoon: '🚀', naam: 'Op weg',         tekst: 'Een voertuig gekocht voor Pi Pluis.'}
 ];
 
 const ZEG = {
@@ -197,6 +222,16 @@ css.textContent = `
 .pp-dier{position:absolute;left:-30px;bottom:-6px;width:58px;height:58px;pointer-events:none;animation:pp-dier 2.6s ease-in-out infinite;filter:drop-shadow(0 2px 3px rgba(0,0,0,.25))}
 .pp-dier svg{width:100%;height:100%;display:block}
 .pp-klein .pp-dier{width:32px;height:32px;left:-18px}
+.pp-voertuig{position:absolute;left:-84px;bottom:-8px;width:62px;height:62px;pointer-events:none;filter:drop-shadow(0 2px 3px rgba(0,0,0,.25));animation:pp-rij 3s ease-in-out infinite}
+.pp-voertuig svg{width:100%;height:100%;display:block}
+.pp-voertuig[data-v=ballon],.pp-voertuig[data-v=raket]{bottom:auto;top:-14px;left:-56px;animation-name:pp-zweef2}
+.pp-klein .pp-voertuig{width:34px;height:34px;left:-50px}
+.pp-klein .pp-voertuig[data-v=ballon],.pp-klein .pp-voertuig[data-v=raket]{left:-36px;top:-10px}
+@keyframes pp-rij{0%,100%{transform:translateX(0)}50%{transform:translateX(4px)}}
+@keyframes pp-zweef2{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+.pp-huis .pp-h-voertuig{position:absolute;left:42%;bottom:4px;width:22%;aspect-ratio:1}
+.pp-huis .pp-h-voertuig[data-v=ballon],.pp-huis .pp-h-voertuig[data-v=raket]{bottom:auto;top:6%;left:46%;animation:pp-zweef2 3s ease-in-out infinite}
+.pp-huis .pp-h-voertuig svg{width:100%;height:100%;display:block}
 @keyframes pp-dier{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
 .pp-huis{position:relative;height:270px;border-radius:16px;overflow:hidden;background-size:cover;background-position:center;background-color:#CFF3FF;border:3px solid var(--paars)}
 .pp-huis .pp-h-pi{position:absolute;left:6%;bottom:4px;height:62%;filter:drop-shadow(0 4px 6px rgba(0,0,0,.25))}
@@ -207,7 +242,7 @@ css.textContent = `
 .pp-voorbeeld{width:46px;height:46px;flex:none;border-radius:10px;overflow:hidden;background:#F6F1E7;display:grid;place-items:center}
 .pp-voorbeeld svg{width:100%;height:100%;display:block}
 .pp-voorbeeld img{width:100%;height:100%;object-fit:contain}
-@media (max-width:860px){ .pp-dier{width:40px;height:40px;left:-22px} }
+@media (max-width:860px){ .pp-dier{width:40px;height:40px;left:-22px} .pp-voertuig{width:42px;height:42px;left:-62px} .pp-voertuig[data-v=ballon],.pp-voertuig[data-v=raket]{left:-44px} }
 .pp-klein .pp-lijf{inset:-4px -2px 1px}
 .pp-wissel{position:absolute;left:-6px;top:-6px;width:26px;height:26px;border-radius:50%;border:2px solid var(--paars);background:#fff;color:var(--paars);font-weight:800;font-size:14px;line-height:1;cursor:pointer;padding:0}
 .pp-ballon{max-width:230px;background:#fff;color:var(--tekst);border:3px solid var(--paars);border-radius:16px 16px 4px 16px;padding:9px 12px;font-weight:700;font-size:14px;line-height:1.35;box-shadow:0 6px 18px rgba(42,10,70,.18)}
@@ -333,6 +368,9 @@ function zetUiterlijk(){
   const dr = actief('dier'); let dEl = pp.querySelector('.pp-dier');
   if (dr.dier){ if (!dEl){ dEl = document.createElement('span'); dEl.className = 'pp-dier'; dEl.setAttribute('aria-hidden', 'true'); ppBol.parentElement.appendChild(dEl); } if (dEl.dataset.d !== dr.dier){ dEl.innerHTML = svg(DIER_SVG[dr.dier]); dEl.dataset.d = dr.dier; } }
   else if (dEl) dEl.remove();
+  const vt = actief('voertuig'); let vEl = pp.querySelector('.pp-voertuig');
+  if (vt.voertuig){ if (!vEl){ vEl = document.createElement('span'); vEl.className = 'pp-voertuig'; vEl.setAttribute('aria-hidden', 'true'); ppBol.parentElement.appendChild(vEl); } if (vEl.dataset.v !== vt.voertuig){ vEl.innerHTML = svg(VOERTUIG_SVG[vt.voertuig]); vEl.dataset.v = vt.voertuig; } }
+  else if (vEl) vEl.remove();
   wissel.textContent = g.klein ? '+' : '–';
   wissel.setAttribute('aria-label', g.klein ? 'Maak Pi Pluis groter' : 'Maak Pi Pluis kleiner');
 }
@@ -425,6 +463,7 @@ function voorbeeld(soort, id){
   const w = id ? WINKEL.find(x => x.id === id) : STANDAARD[soort]; if (!w) return '';
   if (soort === 'dier') return `<div class="pp-voorbeeld">${w.dier ? svg(DIER_SVG[w.dier]) : ''}</div>`;
   if (soort === 'huis') return `<div class="pp-voorbeeld">${w.huis ? svg(HUIS_SVG[w.huis], 'preserveAspectRatio="xMidYMid slice"') : ''}</div>`;
+  if (soort === 'voertuig') return `<div class="pp-voorbeeld">${w.voertuig ? svg(VOERTUIG_SVG[w.voertuig]) : ''}</div>`;
   if (soort === 'kleur') return `<div class="pp-voorbeeld"><img class="${w.draai === 'regenboog' ? 'pp-regen' : ''}" src="${PP_SRC('blij')}" alt="" style="${w.draai && w.draai !== 'regenboog' ? `filter:hue-rotate(${w.draai}deg) saturate(1.15)${w.extra ? ' ' + w.extra : ''}` : ''}"></div>`;
   return '';
 }
@@ -445,12 +484,13 @@ function paneel(tab){
   } else if (paneelTab === 'huis'){
     const h = actief('huis'); const dieren = WINKEL.filter(w => w.soort === 'dier' && heeft(w.id));
     inhoud = `<div class="pp-huis" style="${h.huis ? `background-image:${huisAchtergrond(h.huis).replace(/"/g, "'")}` : ''}">
+      ${actief('voertuig').voertuig ? `<span class="pp-h-voertuig" data-v="${actief('voertuig').voertuig}">${svg(VOERTUIG_SVG[actief('voertuig').voertuig])}</span>` : ''}
       <img class="pp-h-pi" src="${PP_SRC('blij')}" alt="Pi Pluis">
       <div class="pp-h-dieren">${dieren.map(w => `<span title="${esc(w.naam)}">${svg(DIER_SVG[w.dier])}</span>`).join('')}</div>
-      ${!h.huis && !dieren.length ? '<div class="pp-h-leeg">Koop een huis en dieren in de winkel.</div>' : ''}</div>
-      <p style="color:var(--zacht);font-size:13px;margin:10px 0 0">${h.huis ? `Pi Pluis woont in: <b>${esc(h.naam)}</b>.` : 'Pi Pluis heeft nog geen huis.'} ${dieren.length ? `Huisdieren: ${dieren.map(w => esc(w.naam)).join(', ')}.` : 'Nog geen huisdieren.'}<br>Het dier dat je kiest in de winkel loopt mee met Pi Pluis.</p>`;
+      ${!h.huis && !dieren.length && !actief('voertuig').voertuig ? '<div class="pp-h-leeg">Koop een huis, dieren en een voertuig in de winkel.</div>' : ''}</div>
+      <p style="color:var(--zacht);font-size:13px;margin:10px 0 0">${h.huis ? `Pi Pluis woont in: <b>${esc(h.naam)}</b>.` : 'Pi Pluis heeft nog geen huis.'} ${dieren.length ? `Huisdieren: ${dieren.map(w => esc(w.naam)).join(', ')}.` : 'Nog geen huisdieren.'} ${actief('voertuig').voertuig ? `Voertuig: ${esc(actief('voertuig').naam)}.` : ''}<br>Het dier dat je kiest in de winkel loopt mee met Pi Pluis.</p>`;
   } else {
-    const soorten = [['kleur', 'Kleur van Pi Pluis'], ['dier', 'Huisdieren: dit dier loopt met Pi Pluis mee'], ['huis', 'Huizen: hier woont Pi Pluis'], ['kunstje', 'Kunstjes: dit doet Pi Pluis als je het in één keer goed hebt'], ['effect', 'Tovereffecten'], ['kader', 'Kaders']];
+    const soorten = [['kleur', 'Kleur van Pi Pluis'], ['dier', 'Huisdieren: dit dier loopt met Pi Pluis mee'], ['huis', 'Huizen: hier woont Pi Pluis'], ['voertuig', 'Voertuigen: hiermee gaat Pi Pluis op pad'], ['kunstje', 'Kunstjes: dit doet Pi Pluis als je het in één keer goed hebt'], ['effect', 'Tovereffecten'], ['kader', 'Kaders']];
     inhoud = soorten.map(([soort, titel]) => {
       const std = STANDAARD[soort]; const aanId = (g.aan[soort] && heeft(g.aan[soort])) ? g.aan[soort] : '';
       const rij = (id, naam, tekst, prijs) => { const mijn = !id || heeft(id); const aan = aanId === id;
@@ -466,7 +506,7 @@ function paneel(tab){
   d.querySelectorAll('[data-koop]').forEach(b => b.onclick = () => {
     const w = WINKEL.find(x => x.id === b.dataset.koop); const g2 = G(); if (!w || heeft(w.id) || g2.munten < w.prijs) return;
     g2.munten -= w.prijs; g2.gekocht.push(w.id); g2.aan[w.soort] = w.id;
-    const nb = []; if (w.soort === 'huis') geefBadge('thuis', nb); if (WINKEL.filter(x => x.soort === 'dier' && g2.gekocht.includes(x.id)).length >= 3) geefBadge('dieren', nb);
+    const nb = []; if (w.soort === 'huis') geefBadge('thuis', nb); if (w.soort === 'voertuig') geefBadge('opweg', nb); if (WINKEL.filter(x => x.soort === 'dier' && g2.gekocht.includes(x.id)).length >= 3) geefBadge('dieren', nb);
     bewaar(); if (nb.length) setTimeout(() => badgeMelding(nb), 1500);
     zetUiterlijk(); toonHud(); paneel('winkel');
     zeg(w.pose || 'blij', kies(ZEG.gekocht), 'goed'); effect(8);
