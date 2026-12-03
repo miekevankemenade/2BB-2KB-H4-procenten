@@ -495,6 +495,15 @@ toonVraag = function(it){
   const r = _toonVraag.apply(this, arguments);
   try {
     const s = st(it.id);
+    // eindtoets al ingeleverd: knop om hem opnieuw te maken
+    {
+      if (it.toets && S.toetsKlaar && !document.getElementById('toetsOpnieuw')){
+        const rechts = document.querySelector('#main .rechts');
+        if (rechts) rechts.insertAdjacentHTML('afterbegin', `<div class="toets-let" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">Je hebt de eindtoets ingeleverd. Hier zie je hoe het moest.<button class="knop hoofd" id="toetsOpnieuw" type="button">Toets opnieuw maken</button></div>`);
+        const k = document.getElementById('toetsOpnieuw');
+        if (k) k.onclick = () => { TOETSVRAGEN.forEach(v => delete S.items[v.id]); S.toetsKlaar = false; S.toetsScherm = false; S.toetsOpgeslagen = null; bewaar(); ga(ITEMS.indexOf(TOETSVRAGEN[0])); PP.zeg('blij', 'Nieuwe kans! Succes met de toets.', 'goed'); };
+      }
+    }
     if (!it.toets){
       // deelvragen a, b, c boven de juiste regel zetten
       if (it.delen && !document.querySelector('#invoer .pp-deel')){
