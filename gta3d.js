@@ -68,6 +68,11 @@ canvas#stadCanvas{aspect-ratio:4/3!important;cursor:pointer}
 .h3d-geld{top:10px;right:12px;text-align:right;font-family:'Anton','Oswald',sans-serif;font-size:clamp(18px,3.2vw,30px);color:#72CC72;letter-spacing:1px}
 .h3d-ster{top:calc(10px + clamp(22px,3.8vw,36px));right:12px;font-size:clamp(15px,2.6vw,24px);letter-spacing:3px}
 .h3d-ster b{color:#fff}.h3d-ster i{font-style:normal;color:rgba(255,255,255,.25)}
+.h3d-energie{top:calc(14px + clamp(22px,3.8vw,36px) + clamp(18px,3vw,28px));right:12px;display:flex;align-items:center;gap:6px;font-size:clamp(13px,2vw,17px)}
+.h3d-energie .e-balk{width:clamp(70px,12vw,120px);height:10px;background:rgba(0,0,0,.65);border:1px solid rgba(255,255,255,.5);border-radius:2px;overflow:hidden}
+.h3d-energie .e-balk i{display:block;height:100%;width:100%;background:#3FA9F5;transition:width .3s}
+.h3d-energie.laag .e-balk i{background:#e2342a}.h3d-energie.laag{animation:knipper 1s infinite}
+@keyframes knipper{50%{opacity:.4}}
 .h3d-snel{right:12px;bottom:12px;font-family:'Anton','Oswald',sans-serif;font-size:clamp(17px,3vw,26px)}
 .h3d-snel small{font-family:'Oswald',sans-serif;font-size:.55em;opacity:.85}
 .h3d-kaart{left:10px;bottom:10px;width:clamp(100px,24%,165px);aspect-ratio:1;border-radius:6px;border:3px solid rgba(0,0,0,.85);box-shadow:0 4px 14px rgba(0,0,0,.6);background:#222}
@@ -78,8 +83,9 @@ canvas#stadCanvas{aspect-ratio:4/3!important;cursor:pointer}
 .h3d-toast.aan{opacity:1}
 .h3d-pauze{left:50%;top:50%;transform:translate(-50%,-50%);background:rgba(0,0,0,.78);padding:12px 18px;border-radius:3px;font-family:'Oswald',sans-serif;text-shadow:none;display:none;text-align:center;letter-spacing:.5px}
 .h3d-pauze b{font-family:'Anton',sans-serif;font-size:1.4em;letter-spacing:2px;font-weight:400}
-.h3d-knoppen{position:absolute;top:50%;right:10px;transform:translateY(-50%);display:flex;flex-direction:column;gap:6px;pointer-events:auto;line-height:1}
-.h3d-knoppen button{width:36px;height:36px;border-radius:4px;background:rgba(0,0,0,.6);color:#fff;font-size:16px;border:1px solid rgba(255,255,255,.25);padding:0}
+.h3d-knoppen{position:absolute;bottom:10px;left:50%;transform:translateX(-50%);max-width:46%;display:flex;flex-wrap:wrap;justify-content:center;gap:5px;pointer-events:auto;line-height:1}
+.h3d-knoppen button{width:32px;height:32px;border-radius:4px;background:rgba(0,0,0,.6);color:#fff;font-size:15px;border:1px solid rgba(255,255,255,.25);padding:0}
+.h3d-knoppen #h3dTank{background:rgba(63,169,245,.85);border-color:#3FA9F5}
 .h3d-knoppen button.uit{opacity:.45}
 .h3d-knoppen button.k-txt{font-family:'Oswald',sans-serif;font-size:11px;font-weight:700}
 .h3d-samen{left:10px;bottom:calc(clamp(100px,24%,165px) + 18px);font-family:'Oswald',sans-serif;font-size:clamp(11px,1.6vw,13px);background:rgba(0,0,0,.6);padding:4px 8px;border-radius:3px;text-shadow:none}
@@ -94,6 +100,7 @@ document.head.appendChild(css);
 const hudHtml = `
 <div class="h3d h3d-geld" id="h3dGeld">🪙 0</div>
 <div class="h3d h3d-ster" id="h3dSter"></div>
+<div class="h3d h3d-energie" id="h3dEnergie"><span>⚡</span><div class="e-balk"><i id="h3dEBalk"></i></div></div>
 <div class="h3d h3d-wijk" id="h3dWijk"></div>
 <div class="h3d h3d-snel" id="h3dSnel">0 <small>KM/U</small></div>
 <canvas class="h3d h3d-kaart" id="h3dKaart" width="320" height="320"></canvas>
@@ -107,6 +114,7 @@ const hudHtml = `
   <button type="button" id="h3dRadio" title="Radio aan/uit (R)" class="uit">📻</button>
   <button type="button" id="h3dCam" title="Andere camera (C)">🎥</button>
   <button type="button" id="h3dToeter" title="Toeter (H)">📯</button>
+  <button type="button" id="h3dTank" title="Opladen: maak een vraag (E)">⚡</button>
   <button type="button" id="h3dKlas" title="Wie rijdt er mee? (Tab)">👥</button>
   <button type="button" id="h3dKwal" title="Beeldkwaliteit (Q)" class="k-txt">HOOG</button>
   <button type="button" id="h3dScherm" title="Volledig scherm (F)">⛶</button>
@@ -805,9 +813,21 @@ function stelAutoIn() {
   speler.extra.spoiler.forEach(s => s.visible = sport); speler.extra.streep.visible = sport;
   speler.extra.zl.visible = S.game.gekocht.includes("zwaai");
 }
+/* ---------------- energie ---------------- */
+const VOLLE_ACCU = 1400;                                  // meters rijden op een volle accu
+let leegGemeld = false, bijnaGemeld = false;
+function verbruik(afstand, energie) {
+  if (!window.Spel || !Spel.zetEnergie || afstand <= 0) return;
+  const nieuw = Math.max(0, energie - afstand / VOLLE_ACCU * 100); Spel.zetEnergie(nieuw);
+  if (nieuw < 20 && !bijnaGemeld) { bijnaGemeld = true; toast("⚡ Je energie is bijna op! Klik op ⚡ (of toets E) en maak een vraag om op te laden.", 3800); Geluid.pling(); }
+  if (nieuw <= 0 && !leegGemeld) { leegGemeld = true; speler.v = Math.min(speler.v, 3); autopiloot = false; banner("Energie op", "Maak een vraag om op te laden", "#3FA9F5", 2200); setTimeout(() => { if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); Spel.tanken(true); }, 900); }
+  if (nieuw > 20) bijnaGemeld = false;
+  if (nieuw > 5) leegGemeld = false;
+}
 function updateSpeler(dt) {
   const S = window.Spel && Spel.staat(), sport = S && S.game.gekocht.includes("sport");
-  const max = sport ? 40 : 30, gas = keys.up ? 1 : 0, rem = keys.down ? 1 : 0, handrem = keys.rem;
+  const energie = window.Spel && Spel.energie ? Spel.energie() : 100;
+  const max = energie <= 0 ? 3 : sport ? 40 : 30, gas = keys.up ? 1 : 0, rem = keys.down ? 1 : 0, handrem = keys.rem;
   let stuur = (keys.left ? 1 : 0) - (keys.right ? 1 : 0);
   if (gas || rem || stuur || handrem) autopiloot = false;
   let gasWaarde = gas;
@@ -837,6 +857,7 @@ function updateSpeler(dt) {
   speler.vz += (fz * speler.v - speler.vz) * Math.min(1, grip * dt);
   drift = klem((Math.abs(speler.vx * fz - speler.vz * fx) - 2.5) / 8, 0, 1);
   speler.x += speler.vx * dt; speler.z += speler.vz * dt;
+  verbruik(Math.hypot(speler.vx, speler.vz) * dt, energie);
   const hit = botsUit(speler, 2.2);
   if (hit) {
     const vn = speler.vx * hit.nx + speler.vz * hit.nz, kracht = Math.abs(vn);
@@ -1205,6 +1226,7 @@ addEventListener("keydown", e => {
   Geluid.init();
   if (TOETS[e.key]) { e.preventDefault(); keys[TOETS[e.key]] = true; return; }
   if (e.key === "Tab") { e.preventDefault(); wisselBord(); return; }
+  if (e.key === "e" || e.key === "E") { keys = {}; if (window.Spel && Spel.tanken) Spel.tanken(false); return; }
   const k = e.key.toLowerCase();
   if (k === "c") wisselCamera(); else if (k === "h") toeter(); else if (k === "m") wisselGeluid(); else if (k === "r") wisselRadio(); else if (k === "f") volledig(); else if (k === "q") zetKwaliteit(!HOOG);
 });
@@ -1218,7 +1240,7 @@ function wisselRadio() { Geluid.init(); Geluid.radioZet(!Geluid.radio); H("h3dRa
 function wisselBord() { const e = H("h3dBord"); e.style.display = e.style.display === "block" ? "none" : "block"; tekenBord(); }
 function volledig() { if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); else if (box.requestFullscreen) box.requestFullscreen().catch(() => {}); }
 H("h3dCam").onclick = wisselCamera; H("h3dGeluid").onclick = wisselGeluid; H("h3dRadio").onclick = wisselRadio;
-H("h3dToeter").onclick = toeter; H("h3dScherm").onclick = volledig; H("h3dKlas").onclick = wisselBord; H("h3dKwal").onclick = () => zetKwaliteit(!HOOG);
+H("h3dToeter").onclick = toeter; H("h3dTank").onclick = () => { keys = {}; if (window.Spel && Spel.tanken) Spel.tanken(false); }; H("h3dScherm").onclick = volledig; H("h3dKlas").onclick = wisselBord; H("h3dKwal").onclick = () => zetKwaliteit(!HOOG);
 H("h3dGeluid").textContent = Geluid.aan ? "🔊" : "🔇"; H("h3dKwal").textContent = HOOG ? "HOOG" : "LAAG";
 const ray = new THREE.Raycaster(), muis = new THREE.Vector2(), vloer = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
 cv.addEventListener("pointerdown", e => {
@@ -1257,7 +1279,7 @@ function lus(nu) {
   }
   updateSamen(dt);
   updateThema(dt); updateCamera(dt);
-  if (++frame % 3 === 0) updateHud();
+  if (++frame % 3 === 0) { updateHud(); const en = window.Spel && Spel.energie ? Spel.energie() : 100; H("h3dEBalk").style.width = en + "%"; H("h3dEnergie").classList.toggle("laag", en < 20); }
   Geluid.update(pauze ? 0 : speler.v, gas, sirene, pauze ? 0 : drift * Math.min(1, Math.abs(speler.v) / 10), !pauze);
   renderer.render(scene, camera);
 }
@@ -1343,6 +1365,7 @@ window.Stad = {
   toetsKlaar() { Samen.zend({ t: "e", e: "toets" }); },
   autoBijwerken() { if (THREE_OK && speler.mesh) stelAutoIn(); Samen.zend(mijnInfoVeilig()); },
   loslaten() { keys = {}; },
+  energieBijgewerkt(n) { Geluid.pling(); banner("+" + n + "% energie", "", "#3FA9F5", 1600); leegGemeld = false; },
   get werkt() { return !!THREE_OK; },
   get info() { return { politie: politie.length, verkeer: verkeer.length, mensen: mensen.length, x: speler.x, z: speler.z, v: speler.v, wanted, route: route.length, auto: autopiloot, hoog: HOOG, samen: Samen.aan, klasgenoten: [...Samen.peers.values()].filter(p => p.status === "open").map(p => p.info.n), status: Samen.status, calls: renderer ? renderer.info.render.calls : 0 }; }
 };

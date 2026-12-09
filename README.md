@@ -31,6 +31,8 @@ Extra spel bij H4: de leerling rijdt met een auto door Gemini City langs drie wi
 Bij een fout antwoord krijg je een Wanted-ster en komt de politie achter je aan: rijd weg (na 10 seconden ben je een ster kwijt), of ga naar **SPUIT & WIS** (€ op de kaart). Word je gepakt, dan betaal je munten boete. Typ je in een invulvak, dan staat de stad op pauze. Werkt 3D niet op een computer, dan rijden de GPS-knoppen je meteen naar de winkel.
 Toetsen: pijltjes/WASD, spatie = handrem, C = camera, H = toeter, R = radio, M = geluid, F = volledig scherm, Tab = klassement, Q = beeldkwaliteit. Tikken op de stad = GPS erheen.
 
+**⚡ Energie en oplaadvragen:** de auto rijdt op energie, die tijdens het rijden leegloopt (een volle accu ≈ 1,4 km). Is hij op, dan kruipt de auto nog maar en gaat het oplaadstation open. Opladen = een vraag goed maken met een invulbare verhoudingstabel (pijlen ÷ en ×, tussenstap, antwoord), net als in het boek. De vragen gaan over 6.1 rekenen met een verhoudingstabel (prijzen, ook per kilo), 6.2 van aantallen naar procenten (afronden op hele procenten), 6.3 korting en 6.4 prijsverhoging. Basis krijgt handige getallen, kader lastigere. In één keer goed: +45% energie; na een hint of 2e poging: +30%. Twee keer fout: de uitwerking verschijnt en er komt een nieuwe vraag. Bij een fout geeft het spel gerichte tips (bijv. "dat is het kortingsbedrag, haal het nog van de oude prijs af"). De resultaten per onderwerp staan in de voortgang (veld `tank`) en in de tekst voor Forms. Leerlingen kunnen ook zelf eerder opladen met ⚡ of toets E. De vragen staan in `gta-tank.js`.
+
 **Echter beeld:** gevels met bakstenen, beton, glas en pleister, winkelpuien op de begane grond, stoepranden, zebrapaden, lantaarnpalen, verkeerslichten, bankjes, bomen en palmen, schaduwen, reflecties in glas en autolak, een lucht met zon of sterren, en auto's met echte vormen (sedan, hatchback, SUV, busje, taxi, Nederlandse politie). Knop **HOOG/LAAG** of toets Q: op een trage computer schakelt het spel zelf naar LAAG.
 
 **GTA-kleuren:** donkere panelen, goud voor missies, groen voor geld, paars voor de GPS-route. Geen echt GTA-logo of -lettertype (die zijn beschermd).
@@ -56,7 +58,8 @@ Toetsen: pijltjes/WASD, spatie = handrem, C = camera, H = toeter, R = radio, M =
 | `pipluis/` | De plaatjes van Pi Pluis. |
 | `docent.html` + `docent-extra.js` | Resultaten voor de docent, met niveau, route, uitleg, hints en eindtoets per leerling. |
 | `gta.html` + `gta.js` | Het spel GTA Prijsjacht: missies, toets, opslaan. |
-| `gta3d.js` | De 3D-stad: auto, verkeer, politie, geluid, minikaart. |
+| `gta3d.js` | De 3D-stad: auto, verkeer, politie, geluid, minikaart, samen rijden. |
+| `gta-tank.js` | Energie en oplaadvragen (verhoudingstabel, 6.1 t/m 6.4). |
 | `config.js` | Supabase-gegevens en de naam van de app (`MODULE`). |
 | `supabase.sql` | Script voor de tabellen (bestaan al in het project). |
 

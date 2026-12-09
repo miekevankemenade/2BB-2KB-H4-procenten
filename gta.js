@@ -789,7 +789,7 @@ function exportTekst() {
     regels.push("", `Eindbaas-toets: ${goed} van ${vs.length} goed · cijfer ${cijferVan(goed, vs.length).toFixed(1).replace(".", ",")}`);
     vs.forEach(v => regels.push(`  Vraag ${v.nr}: ${S.items[v.id].toetsGoed ? "goed" : "fout"}`));
   } else regels.push("", "Eindbaas-toets: nog niet gemaakt");
-  return regels.join("\n");
+  return regels.join("\n") + (typeof tankSamenvatting === "function" ? tankSamenvatting() : "");
 }
 function openExport() { $("exportTekst").value = exportTekst(); $("exportMelding").textContent = ""; openModal("modalExport"); }
 async function kopieerExport() {
