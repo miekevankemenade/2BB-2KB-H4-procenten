@@ -6,7 +6,7 @@
 <title>GTA Prijsjacht — 2BB & 2KB Procenten</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700;800;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Oswald:wght@400;500;600;700&family=Montserrat:wght@500;600;700;800;900&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="config.js"></script>
 <style>
@@ -407,6 +407,60 @@
   .toets-vraag input { padding: 9px 12px; border: 2px solid var(--paars); border-radius: 10px; font-size: 1rem; font-weight: 700; font-family: inherit; width: 160px; }
   .tab-btn:disabled { opacity: 0.5; }
   .klein { font-size: 0.8rem; color: var(--grijs); }
+
+  /* ====== GTA-STIJL: donker, wit, goud, groen ====== */
+  :root { --roze:#F0C000; --paars:#F0C000; --paars-donker:#000; --cyaan:#72CC72; --bg:#0c0c0e; --kaart:#16161a; --tekst:#ececec; --grijs:#9b9ba5; --groen:#72CC72; --rood:#e2342a; --goud:#F0C000; }
+  body { background: radial-gradient(ellipse at top, #1d1d24 0%, #0c0c0e 60%) fixed; }
+  h1, h2, h3, .brand h1 { font-family: 'Oswald', 'Arial Narrow', sans-serif; letter-spacing: .5px; }
+  h2 { font-family: 'Anton', 'Oswald', sans-serif; font-weight: 400; letter-spacing: 1.5px; text-transform: uppercase; }
+  header { background: #000; border-bottom: 3px solid #F0C000; }
+  .brand-badge { background: #F0C000; color: #000; font-family: 'Anton', sans-serif; font-weight: 400; letter-spacing: 1.5px; border-radius: 3px; font-size: 1rem; }
+  .brand h1 { color: #fff; text-transform: uppercase; font-weight: 600; }
+  .hud-pill { background: #151518; border-color: #2c2c33; border-radius: 3px; font-family: 'Oswald', sans-serif; font-weight: 500; letter-spacing: .5px; }
+  .hud-pill.cyaan { color: #72CC72; border-color: #2f5a2f; }
+  .hud-pill.roze { background: #2a0e0c; border-color: #e2342a; color: #fff; }
+  .card, .phone-card { background: #16161a; border: 1px solid #2a2a30; box-shadow: 0 10px 30px rgba(0,0,0,.45); border-radius: 6px; }
+  .phone-card { border-top: 3px solid #F0C000; }
+  .canvas-box { border: 2px solid #000; border-radius: 6px; }
+  .field input, .field select, .reken-box textarea, .antwoord-rij input, .toets-vraag textarea, .toets-vraag input { background: #0f0f12; color: #fff; border: 1px solid #3a3a42; border-radius: 4px; }
+  .field input:focus, .reken-box textarea:focus, .antwoord-rij input:focus { border-color: #F0C000; outline: none; }
+  button { border-radius: 4px; font-family: 'Oswald', 'Arial Narrow', sans-serif; letter-spacing: .5px; }
+  .btn-primary { background: #72CC72; color: #000; text-transform: uppercase; font-weight: 700; }
+  .btn-primary:hover { background: #86dc86; }
+  .btn-sec { background: #26262c; color: #f0f0f0; border: 1px solid #34343c; }
+  .btn-sec:hover { background: #303038; }
+  .btn-cyaan { background: #F0C000; color: #000; text-transform: uppercase; }
+  .niv-btn { background: #1c1c21; color: #eee; border: 2px solid #33333a; }
+  .niv-btn.actief { border-color: #F0C000; background: #29240f; box-shadow: none; }
+  .niv-btn strong { color: #F0C000; }
+  .tab-btn { background: #1c1c21; color: #ddd; border: 1px solid #33333a; text-transform: uppercase; }
+  .tab-btn.actief { background: #F0C000; color: #000; border-color: #F0C000; }
+  .eindterm-tag { background: #25252b; color: #F0C000; border-radius: 3px; font-family: 'Oswald', sans-serif; }
+  .vraag-tekst .opdracht-lijn { color: #fff; border-top-color: #2e2e35; }
+  .winkel-item { background: #1d1d23; border: 1px solid #32323a; border-radius: 4px; }
+  .winkel-item.bezocht { border-color: #72CC72; background: #142017; }
+  .winkel-badge { border-radius: 3px; }
+  .winkel-prijs { color: #F0C000; }
+  .reken-box { background: #111115; border: 1px solid #2a2a31; border-radius: 4px; }
+  .reken-box label { color: #F0C000; }
+  .feedback.goed { background: #10261a; color: #a7f3a7; border: 1px solid #2f7a3f; }
+  .feedback.fout { background: #2a0f0e; color: #ffb4ae; border: 1px solid #a3231b; }
+  .feedback.hint { background: #2a2309; color: #ffe08a; border: 1px solid #8a6d00; }
+  .modal { background: #16161a; color: #eee; border: 2px solid #F0C000; border-radius: 6px; }
+  .calc-screen { background: #000; color: #72CC72; }
+  .calc-keys button { background: #26262c; color: #fff; }
+  .calc-keys button.op { background: #3a3a42; }
+  .calc-keys button.eq { background: #72CC72; color: #000; }
+  .shop-card { border: 1px solid #33333a; background: #1c1c21; }
+  .shop-card.bezit { border-color: #72CC72; background: #142017; }
+  .code-groot { background: #000; color: #F0C000; border: 1px solid #F0C000; }
+  .toets-vraag { background: #1a1a1f; border: 1px solid #32323a; }
+  .toets-vraag.goed { background: #10261a; border-color: #2f7a3f; }
+  .toets-vraag.fout { background: #2a0f0e; border-color: #a3231b; }
+  #toonCode { background: #000 !important; color: #F0C000 !important; border: 1px solid #F0C000; }
+  [style*="#F8F4FC"] { background: #111115 !important; border-color: #2a2a31 !important; }
+  [style*="#D8C7EC"] { border-color: #2e2e35 !important; }
+  #exportTekst { background: #0f0f12; color: #ddd; border-color: #2a2a31 !important; }
 </style>
 </head>
 <body>

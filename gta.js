@@ -42,7 +42,7 @@ const WIJKEN = [
 
 /* Parkeerplekken voor de drie winkels (canvas 520 × 520) */
 const SPOTS = [{ x: 105, y: 172 }, { x: 415, y: 172 }, { x: 260, y: 348 }];
-const KLEUREN = ["#E924D5", "#45EDFF", "#F59E0B"];
+const KLEUREN = ["#F0C000", "#3FA9F5", "#6FCF4B"];   // GTA-kleuren: goud, blauw, groen
 
 /* ---------------- aanbiedingen ----------------
    t: k  = korting in %          v  = percentage
@@ -494,7 +494,7 @@ function controleerAntwoord() {
     fb.innerHTML = `✅ <strong>Deal gekocht voor ${eur(goedAntw)}!</strong> +${x.punten} punten · +${munt} 🪙${optijd ? " (tijdbonus!)" : ""}`;
     toonGoedUitleg(m, x, false);
     $("naMissie").style.display = "block";
-    Stad.geslaagd(munt);
+    Stad.geslaagd(munt, m.nr);
     tekenTabs();
   } else {
     S.wanted = Math.min(5, (S.wanted || 0) + 1); S.game.reeks = 0; Stad.alarm(S.wanted);
@@ -633,7 +633,8 @@ function ontsnapt() { S.wanted = Math.max(0, (S.wanted || 0) - 1); Stad.zetWante
 function muntGepakt(n) { S.game.munten += n; S.game.verdiend += n; S.game.straat = (S.game.straat || 0) + n; updateHud(); bewaar(); }
 window.Spel = {
   staat: () => S, missie: () => (S ? MISSIES[huidig] : null), winkels: winkelsVan, bezocht: bezochtVan,
-  bezoek: bezoekWinkel, gepakt, ontsnapt, munt: muntGepakt, garage: openGarage
+  bezoek: bezoekWinkel, gepakt, ontsnapt, munt: muntGepakt, garage: openGarage, db,
+  info: () => ({ missies: opgelostAantal(), punten: MISSIES.reduce((t, m) => t + ((S.items[m.id] && S.items[m.id].punten) || 0), 0) })
 };
 function tickTimer() {
   const el = $("missieTimer");
@@ -741,7 +742,7 @@ function leverToetsIn() {
       berekeningen: ber ? [ber.slice(0, 300)] : [],
       pogingen: [{ goed, antw: "[" + (a == null ? ($("ta" + v.nr).value.trim() || "…") : geld(a)) + "]", cat: goed ? undefined : (a == null ? "Niet ingevuld" : "Fout antwoord") }] };
   });
-  S.toetsKlaar = true;
+  S.toetsKlaar = true; Stad.toetsKlaar();
   const goed = vs.filter(v => S.items[v.id].toetsGoed).length;
   if (goed >= 9) S.game.badges.toets = true;
   bewaar(); wolkNu(); tekenToets(); scrollTo(0, 0);

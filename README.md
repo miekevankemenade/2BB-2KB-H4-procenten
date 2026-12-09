@@ -29,7 +29,13 @@ Extra spel bij H4: de leerling rijdt met een auto door Gemini City langs drie wi
 
 **3D-stad in GTA-stijl** (`gta3d.js`, met three.js): een eiland met vier wijken (Centrum overdag, Havenkwartier met containers en kranen, Boulevard bij zonsondergang, VIP-District 's nachts met neon). De camera volgt de auto. Er is verkeer, er lopen voetgangers (die springen opzij, niemand wordt aangereden), er liggen munten op straat, en er zijn een minikaart, een GPS-pijl, remsporen bij driften, motorgeluid, een toeter en Radio Pi FM.
 Bij een fout antwoord krijg je een Wanted-ster en komt de politie achter je aan: rijd weg (na 10 seconden ben je een ster kwijt), of ga naar **SPUIT & WIS** (€ op de kaart). Word je gepakt, dan betaal je munten boete. Typ je in een invulvak, dan staat de stad op pauze. Werkt 3D niet op een computer, dan rijden de GPS-knoppen je meteen naar de winkel.
-Toetsen: pijltjes/WASD, spatie = handrem, C = camera, H = toeter, R = radio, M = geluid, F = volledig scherm. Tikken op de stad = GPS erheen.
+Toetsen: pijltjes/WASD, spatie = handrem, C = camera, H = toeter, R = radio, M = geluid, F = volledig scherm, Tab = klassement, Q = beeldkwaliteit. Tikken op de stad = GPS erheen.
+
+**Echter beeld:** gevels met bakstenen, beton, glas en pleister, winkelpuien op de begane grond, stoepranden, zebrapaden, lantaarnpalen, verkeerslichten, bankjes, bomen en palmen, schaduwen, reflecties in glas en autolak, een lucht met zon of sterren, en auto's met echte vormen (sedan, hatchback, SUV, busje, taxi, Nederlandse politie). Knop **HOOG/LAAG** of toets Q: op een trage computer schakelt het spel zelf naar LAAG.
+
+**GTA-kleuren:** donkere panelen, goud voor missies, groen voor geld, paars voor de GPS-route. Geen echt GTA-logo of -lettertype (die zijn beschermd).
+
+**Samen rijden met de klas:** leerlingen die dezelfde klas invullen (bijv. 2K1) rijden samen in de stad. Ze zien elkaars auto met naam (voornaam + eerste letter achternaam), een klassement (Tab of 👥) en meldingen als iemand een missie haalt. Supabase brengt de laptops alleen met elkaar in contact; de posities gaan daarna rechtstreeks van laptop naar laptop (WebRTC). Zo blijft het binnen het gratis Supabase-plan (100 berichten per seconde). Op sommige schoolnetwerken worden rechtstreekse verbindingen geblokkeerd; dan rijdt iedereen gewoon alleen. In de proefmodus rijd je altijd alleen.
 
 - 4 wijken × 6 missies (Centrum: korting en verhoging · Havenkwartier: euro's tegen procenten · Boulevard: btw en twee stappen · VIP-District: alles door elkaar, met tijdbonus).
 - Basis en kader hebben elk eigen getallen. De goede antwoorden rekent het spel zelf uit.
