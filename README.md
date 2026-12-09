@@ -4,6 +4,7 @@ Leergame voor hoofdstuk 4 Procenten, voor 2BB (basis) en 2KB (kader) in één ap
 
 **Voor leerlingen:** https://miekevankemenade.github.io/2BB-2KB-H4-procenten/
 **Docentenpagina:** https://miekevankemenade.github.io/2BB-2KB-H4-procenten/docent.html
+**Spel GTA Prijsjacht:** https://miekevankemenade.github.io/2BB-2KB-H4-procenten/gta.html
 
 ## Hoe werkt het?
 
@@ -22,6 +23,19 @@ Leergame voor hoofdstuk 4 Procenten, voor 2BB (basis) en 2KB (kader) in één ap
 **Punten:** 2 punten in één keer goed, 1 punt bij de 2e poging of na een hint.
 **Cijfer eindtoets:** (punten ÷ totaal × 9) + 1.
 
+## GTA Prijsjacht (gta.html)
+
+Extra spel bij H4: de leerling rijdt met een auto door Gemini City langs drie winkels, rekent de prijzen uit en koopt bij de goedkoopste.
+
+- 4 wijken × 6 missies (Centrum: korting en verhoging · Havenkwartier: euro's tegen procenten · Boulevard: btw en twee stappen · VIP-District: alles door elkaar, met tijdbonus).
+- Basis en kader hebben elk eigen getallen. De goede antwoorden rekent het spel zelf uit.
+- Eerst alle drie de winkels bezoeken, berekening verplicht. Fout antwoord = Wanted-ster (bij 5: boete in munten).
+- Hint (met puntjes), Hulp van Pi Pluis, rekenmachine, voorlezen, garage met munten.
+- Een wijk gaat open als de vorige af is (goed of overgeslagen).
+- Eindbaas-toets: 12 vragen, één poging, opent na 18 goede missies. Cijfer = goed ÷ 12 × 9 + 1.
+- Opslaan met een leerlingcode, net als de Pi Pluis-app. Op de docentenpagina staat het spel als aparte app: **2BB/2KB GTA Prijsjacht** (voortgang) en **2BB/2KB GTA Prijsjacht · eindtoets** (cijfers).
+- Docent: knop *Testen zonder opslaan* zet alles open en slaat niets op.
+
 ## Bestanden
 
 | Bestand | Wat is het? |
@@ -31,6 +45,7 @@ Leergame voor hoofdstuk 4 Procenten, voor 2BB (basis) en 2KB (kader) in één ap
 | `pipluis.js` | Pi Pluis, munten, badges, levels en winkel. |
 | `pipluis/` | De plaatjes van Pi Pluis. |
 | `docent.html` + `docent-extra.js` | Resultaten voor de docent, met niveau, route, uitleg, hints en eindtoets per leerling. |
+| `gta.html` + `gta.js` | Het spel GTA Prijsjacht. |
 | `config.js` | Supabase-gegevens en de naam van de app (`MODULE`). |
 | `supabase.sql` | Script voor de tabellen (bestaan al in het project). |
 

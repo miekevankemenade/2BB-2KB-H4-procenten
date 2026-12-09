@@ -1,0 +1,651 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>GTA Prijsjacht — 2BB & 2KB Procenten</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700;800;900&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+<style>
+  :root {
+    --roze: #E924D5;
+    --paars: #5E0696;
+    --paars-donker: #340354;
+    --cyaan: #45EDFF;
+    --bg: #F6F2FA;
+    --kaart: #FFFFFF;
+    --tekst: #1E162B;
+    --grijs: #6B627A;
+    --groen: #16A34A;
+    --rood: #DC2626;
+    --goud: #F59E0B;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Montserrat', sans-serif;
+    background: var(--bg);
+    color: var(--tekst);
+    line-height: 1.5;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+  button {
+    font-family: 'Montserrat', sans-serif;
+    cursor: pointer;
+    border: none;
+    border-radius: 12px;
+    font-weight: 700;
+    transition: transform 0.1s, opacity 0.15s;
+  }
+  button:active { transform: scale(0.97); }
+  button:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
+
+  /* HEADER */
+  header {
+    background: linear-gradient(135deg, var(--paars), var(--paars-donker));
+    color: #fff;
+    padding: 10px 16px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    border-bottom: 4px solid var(--cyaan);
+    position: sticky;
+    top: 0;
+    z-index: 40;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .brand-badge {
+    background: var(--roze);
+    color: #fff;
+    font-weight: 900;
+    padding: 4px 10px;
+    border-radius: 8px;
+    font-size: 0.85rem;
+    letter-spacing: 0.5px;
+  }
+  .brand h1 { font-size: 1.05rem; font-weight: 800; }
+  .hud {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.82rem;
+    font-weight: 700;
+  }
+  .hud-pill {
+    background: rgba(255,255,255,0.14);
+    border: 1px solid rgba(255,255,255,0.22);
+    padding: 5px 10px;
+    border-radius: 999px;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .hud-pill.cyaan { color: var(--cyaan); border-color: var(--cyaan); }
+  .hud-pill.roze { background: var(--roze); border-color: var(--roze); }
+
+  /* CONTAINERS */
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 14px; }
+  .card {
+    background: var(--kaart);
+    border-radius: 18px;
+    padding: 20px;
+    box-shadow: 0 8px 24px rgba(94, 6, 150, 0.08);
+    border: 2px solid rgba(94, 6, 150, 0.08);
+  }
+
+  /* START / LOGIN SCHERM */
+  .login-grid {
+    display: grid;
+    grid-template-columns: 1.1fr 0.9fr;
+    gap: 20px;
+    margin-top: 10px;
+  }
+  @media (max-width: 760px) { .login-grid { grid-template-columns: 1fr; } }
+  .field { margin-bottom: 14px; }
+  .field label { display: block; font-weight: 700; font-size: 0.88rem; margin-bottom: 5px; color: var(--paars); }
+  .field input, .field select {
+    width: 100%;
+    padding: 11px 14px;
+    border: 2px solid #D8CEE6;
+    border-radius: 12px;
+    font-family: inherit;
+    font-size: 1rem;
+    font-weight: 600;
+  }
+  .field input:focus, .field select:focus { outline: none; border-color: var(--roze); }
+  .niveau-keuze { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .niv-btn {
+    padding: 14px;
+    border: 3px solid #D8CEE6;
+    background: #fff;
+    color: var(--tekst);
+    text-align: left;
+  }
+  .niv-btn.actief {
+    border-color: var(--roze);
+    background: #FDF2FC;
+    box-shadow: 0 0 0 3px rgba(233, 36, 213, 0.18);
+  }
+  .niv-btn strong { display: block; font-size: 1rem; color: var(--paars); }
+  .niv-btn span { font-size: 0.8rem; font-weight: 500; color: var(--grijs); }
+  .btn-primary {
+    background: linear-gradient(135deg, var(--roze), var(--paars));
+    color: #fff;
+    padding: 13px 20px;
+    font-size: 1rem;
+    width: 100%;
+  }
+  .btn-sec {
+    background: #EFE7F7;
+    color: var(--paars);
+    padding: 10px 16px;
+    font-size: 0.9rem;
+  }
+  .btn-cyaan {
+    background: var(--cyaan);
+    color: var(--paars-donker);
+    padding: 10px 16px;
+    font-size: 0.9rem;
+    font-weight: 800;
+  }
+
+  /* WIJK SELECTIE & MENU */
+  .tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+  .tab-btn {
+    padding: 9px 14px;
+    background: #fff;
+    color: var(--paars);
+    border: 2px solid #E3D7F2;
+    font-size: 0.85rem;
+  }
+  .tab-btn.actief {
+    background: var(--paars);
+    color: #fff;
+    border-color: var(--paars);
+  }
+
+  /* GAME LAYOUT: LINKS STAD, RECHTS MISSIE / KASSA */
+  .game-grid {
+    display: grid;
+    grid-template-columns: 1.05fr 0.95fr;
+    gap: 16px;
+    align-items: start;
+  }
+  @media (max-width: 860px) { .game-grid { grid-template-columns: 1fr; } }
+
+  .canvas-box {
+    position: relative;
+    background: #14171C;
+    border-radius: 16px;
+    overflow: hidden;
+    border: 3px solid var(--paars);
+    box-shadow: 0 12px 30px rgba(0,0,0,0.22);
+  }
+  canvas#stadCanvas {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 1 / 1;
+    touch-action: none;
+    cursor: crosshair;
+  }
+  .touch-pad {
+    display: grid;
+    grid-template-columns: repeat(3, 54px);
+    grid-template-rows: repeat(2, 48px);
+    gap: 6px;
+    justify-content: center;
+    padding: 10px;
+    background: #1E222B;
+  }
+  .touch-pad button {
+    background: rgba(255,255,255,0.14);
+    color: #fff;
+    font-size: 1.2rem;
+    border: 1px solid rgba(255,255,255,0.25);
+  }
+  .touch-pad button:active { background: var(--roze); }
+
+  /* TELEFOON / MISSIE PANEEL */
+  .phone-card {
+    background: #fff;
+    border-radius: 18px;
+    border: 3px solid var(--paars);
+    padding: 16px;
+  }
+  .eindterm-tag {
+    display: inline-block;
+    background: #F3E8FF;
+    color: var(--paars);
+    font-size: 0.75rem;
+    font-weight: 800;
+    padding: 3px 9px;
+    border-radius: 6px;
+    margin-bottom: 8px;
+  }
+  .vraag-tekst p {
+    margin-bottom: 8px;
+    font-size: 0.97rem;
+  }
+  .vraag-tekst .opdracht-lijn {
+    margin-top: 12px;
+    padding-top: 10px;
+    border-top: 2px dashed #E5DCF2;
+    font-weight: 700;
+    color: var(--paars-donker);
+  }
+
+  /* WINKELKAARTEN IN MISSIE */
+  .winkels-lijst {
+    display: grid;
+    gap: 10px;
+    margin: 12px 0;
+  }
+  .winkel-item {
+    border: 2px solid #E2D6F3;
+    border-radius: 12px;
+    padding: 11px 13px;
+    background: #FAF7FE;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+  }
+  .winkel-item.bezocht {
+    border-color: var(--cyaan);
+    background: #EFFDFF;
+  }
+  .winkel-badge {
+    font-size: 0.72rem;
+    font-weight: 800;
+    padding: 2px 7px;
+    border-radius: 6px;
+    background: var(--paars);
+    color: #fff;
+  }
+  .winkel-prijs {
+    font-weight: 800;
+    color: var(--roze);
+    font-size: 0.95rem;
+  }
+
+  /* INVULVAKKEN & BEREKENING */
+  .reken-box {
+    background: #F8F4FC;
+    border: 2px solid #DECFF2;
+    border-radius: 14px;
+    padding: 14px;
+    margin-top: 12px;
+  }
+  .reken-box label {
+    display: block;
+    font-size: 0.83rem;
+    font-weight: 700;
+    color: var(--paars);
+    margin-bottom: 4px;
+  }
+  .reken-box textarea {
+    width: 100%;
+    min-height: 62px;
+    padding: 9px;
+    border-radius: 10px;
+    border: 2px solid #D5C4EC;
+    font-family: inherit;
+    font-size: 0.92rem;
+    margin-bottom: 10px;
+    resize: vertical;
+  }
+  .antwoord-rij {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+  }
+  .antwoord-rij input {
+    flex: 1;
+    min-width: 130px;
+    padding: 10px 12px;
+    border: 2px solid var(--paars);
+    border-radius: 10px;
+    font-size: 1rem;
+    font-weight: 700;
+    font-family: inherit;
+  }
+  .hulp-balk {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+    margin-top: 10px;
+  }
+  .feedback {
+    margin-top: 12px;
+    padding: 12px;
+    border-radius: 12px;
+    font-size: 0.9rem;
+    font-weight: 600;
+    display: none;
+  }
+  .feedback.goed { display: block; background: #DCFCE7; color: #14532D; border: 2px solid #86EFAC; }
+  .feedback.fout { display: block; background: #FEE2E2; color: #7F1D1D; border: 2px solid #FCA5A5; }
+  .feedback.hint { display: block; background: #FEF3C7; color: #78350F; border: 2px solid #FCD34D; }
+
+  /* MODALS */
+  .modal-bg {
+    position: fixed;
+    inset: 0;
+    background: rgba(20, 10, 35, 0.72);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 14px;
+    z-index: 80;
+  }
+  .modal-bg.open { display: flex; }
+  .modal {
+    background: #fff;
+    border-radius: 18px;
+    max-width: 520px;
+    width: 100%;
+    max-height: 90vh;
+    overflow-y: auto;
+    padding: 20px;
+    border: 3px solid var(--cyaan);
+  }
+  .calc-screen {
+    background: #1E293B;
+    color: #45EDFF;
+    font-family: monospace;
+    font-size: 1.4rem;
+    padding: 12px;
+    border-radius: 10px;
+    text-align: right;
+    margin-bottom: 10px;
+    min-height: 50px;
+    word-break: break-all;
+  }
+  .calc-keys {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 7px;
+  }
+  .calc-keys button {
+    padding: 13px;
+    font-size: 1.05rem;
+    background: #F1ECF8;
+    color: var(--tekst);
+  }
+  .calc-keys button.op { background: var(--paars); color: #fff; }
+  .calc-keys button.eq { background: var(--roze); color: #fff; }
+
+  .shop-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+  .shop-card {
+    border: 2px solid #E3D7F2;
+    border-radius: 12px;
+    padding: 12px;
+    text-align: center;
+  }
+  .shop-card.bezit { border-color: var(--groen); background: #F0FDF4; }
+  .hidden { display: none !important; }
+  .dik-getal { background: #FEF08A; color: #1E162B; padding: 0 4px; border-radius: 4px; font-weight: 900; }
+  .pi-img { width: 64px; height: 64px; object-fit: contain; flex-shrink: 0; }
+  .code-groot { font-size: 2rem; font-weight: 900; letter-spacing: 4px; color: var(--paars); background: #F3E8FF; border-radius: 12px; padding: 12px; text-align: center; margin: 12px 0; font-family: monospace; }
+  .toets-vraag { border: 2px solid #E3D7F2; border-radius: 14px; padding: 14px; margin-bottom: 12px; background: #FDFBFF; }
+  .toets-vraag.goed { border-color: #86EFAC; background: #F0FDF4; }
+  .toets-vraag.fout { border-color: #FCA5A5; background: #FEF2F2; }
+  .toets-vraag textarea { width: 100%; min-height: 48px; padding: 8px; border-radius: 10px; border: 2px solid #D5C4EC; font-family: inherit; font-size: 0.9rem; margin: 6px 0; }
+  .toets-vraag input { padding: 9px 12px; border: 2px solid var(--paars); border-radius: 10px; font-size: 1rem; font-weight: 700; font-family: inherit; width: 160px; }
+  .tab-btn:disabled { opacity: 0.5; }
+  .klein { font-size: 0.8rem; color: var(--grijs); }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <span class="brand-badge">GTA PRIJSJACHT</span>
+    <h1>Gemini City — Procenten</h1>
+  </div>
+  <div class="hud" id="hudBalk" style="display:none;">
+    <div class="hud-pill" id="hudLeerling">👤 -</div>
+    <div class="hud-pill cyaan" id="hudBudget" title="Zoveel heb je bespaard door steeds de goedkoopste winkel te kiezen">💵 Bespaard € 0</div>
+    <div class="hud-pill" id="hudMunten">🪙 0</div>
+    <div class="hud-pill" id="hudPunten">⭐ 0 pt</div>
+    <div class="hud-pill roze" id="hudWanted">🚨 0/5</div>
+  </div>
+</header>
+
+<div class="wrap">
+
+  <!-- SCHERM 1: INLOGGEN OF VERDERGAAN -->
+  <section id="schermLogin" class="card">
+    <div class="login-grid">
+      <div>
+        <span class="eindterm-tag">2BB & 2KB · Rekenen met korting & prijsverhoging</span>
+        <h2 style="color:var(--paars); margin-bottom:8px;">Welkom in Gemini City!</h2>
+        <p style="margin-bottom:6px;">Rijd door de stad langs winkels en scoor steeds de <strong>laagste prijs</strong>.</p>
+        <p style="margin-bottom:6px;">Pas op: bij een foute berekening gaat het alarm af en krijg je een <strong>Wanted-ster</strong>!</p>
+        <p style="margin-bottom:14px;">Dit spel bestaat uit <strong>4 wijken (24 missies)</strong> en een <strong>Eindbaas-toets</strong> voor 3 lessen.</p>
+
+        <div class="field">
+          <label for="inNaam">Jouw voor- en achternaam</label>
+          <input id="inNaam" type="text" placeholder="Bijv. Sam de Vries">
+        </div>
+        <div class="field">
+          <label for="inKlas">Jouw klas</label>
+          <input id="inKlas" type="text" placeholder="Bijv. 2B1 of 2K2">
+        </div>
+        <div class="field">
+          <label>Kies jouw niveau</label>
+          <div class="niveau-keuze">
+            <button type="button" class="niv-btn actief" id="btnKiesBasis" onclick="kiesNiveau('basis')">
+              <strong>2 Basis (2BB)</strong>
+              <span>Heldere percentages en 1 stap per winkel</span>
+            </button>
+            <button type="button" class="niv-btn" id="btnKiesKader" onclick="kiesNiveau('kader')">
+              <strong>2 Kader (2KB)</strong>
+              <span>Dubbele stappen, btw en terugrekenen</span>
+            </button>
+          </div>
+        </div>
+        <button class="btn-primary" onclick="startNieuwSpel()">Start nieuwe missie-reeks 🚀</button>
+        <div style="margin-top:10px; text-align:center;">
+          <button type="button" class="btn-sec" style="font-size:0.8rem;" onclick="startProefModus()">Testen zonder opslaan (docent)</button>
+        </div>
+      </div>
+
+      <div style="background:#F8F4FC; padding:18px; border-radius:16px; border:2px solid #E3D7F2;">
+        <h3 style="color:var(--paars); margin-bottom:8px;">Verdergaan in les 2 of 3?</h3>
+        <p style="font-size:0.9rem; margin-bottom:12px;">Heb je al een leerlingcode van de vorige les?</p>
+        <p style="font-size:0.9rem; margin-bottom:12px;">Vul je code hieronder in om verder te rijden waar je gebleven was.</p>
+        <div class="field">
+          <label for="inCode">Leerlingcode (bijv. AB12-CD34)</label>
+          <input id="inCode" type="text" maxlength="9" placeholder="XXXX-XXXX" style="text-transform:uppercase; letter-spacing:2px;">
+        </div>
+        <button class="btn-cyaan" style="width:100%;" onclick="laadVoortgang()">Laad mijn voortgang 🔑</button>
+        <div id="loginMelding" class="feedback" style="margin-top:12px;"></div>
+
+        <div style="margin-top:18px; padding-top:14px; border-top:2px dashed #D8C7EC; font-size:0.83rem; color:var(--grijs);">
+          <strong style="color:var(--paars);">Zo werkt het spel:</strong><br>
+          • Rijd met je auto (pijltjes / WASD, knoppen of klik op de kaart) naar de winkels.<br>
+          • Parkeer in het gekleurde vak voor de winkel om de prijs te bekijken.<br>
+          • Koop het product bij de <strong>goedkoopste winkel</strong>.<br>
+          • Schrijf altijd je berekening op!
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SCHERM 2: HOOFDSPEL -->
+  <section id="schermSpel" class="hidden">
+    <div class="card" style="padding:12px 16px; margin-bottom:14px; display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px;">
+      <div>
+        <span style="font-size:0.82rem; color:var(--grijs); font-weight:700;">Jouw code voor volgende les:</span>
+        <strong id="toonCode" title="Schrijf deze code op" style="background:#F3E8FF; color:var(--paars); padding:4px 10px; border-radius:8px; letter-spacing:1.5px; margin-left:6px;">----</strong>
+        <span id="opslaanStatus" style="font-size:0.78rem; color:var(--groen); font-weight:700; margin-left:8px;"></span>
+      </div>
+      <div style="display:flex; flex-wrap:wrap; gap:7px;">
+        <button class="btn-sec" onclick="openModal('modalRekenmachine')">🧮 Rekenmachine</button>
+        <button class="btn-sec" onclick="openGarage()">🏎️ Garage & Winkel</button>
+        <button class="btn-sec" id="btnEindtoets" onclick="openEindtoets()">🏆 Eindtoets (slot)</button>
+        <button class="btn-cyaan" onclick="openExport()">📋 Kopieer voor Forms</button>
+      </div>
+    </div>
+
+    <div class="tabs" id="wijkTabs"></div>
+
+    <div class="game-grid">
+      <div>
+        <div class="canvas-box">
+          <canvas id="stadCanvas" width="520" height="520"></canvas>
+          <div class="touch-pad">
+            <div></div>
+            <button type="button" onpointerdown="setKey('ArrowUp',true)" onpointerup="setKey('ArrowUp',false)" onpointerleave="setKey('ArrowUp',false)">▲</button>
+            <div></div>
+            <button type="button" onpointerdown="setKey('ArrowLeft',true)" onpointerup="setKey('ArrowLeft',false)" onpointerleave="setKey('ArrowLeft',false)">◀</button>
+            <button type="button" onpointerdown="setKey('ArrowDown',true)" onpointerup="setKey('ArrowDown',false)" onpointerleave="setKey('ArrowDown',false)">▼</button>
+            <button type="button" onpointerdown="setKey('ArrowRight',true)" onpointerup="setKey('ArrowRight',false)" onpointerleave="setKey('ArrowRight',false)">▶</button>
+          </div>
+        </div>
+        <div class="card" style="margin-top:10px; padding:12px; font-size:0.84rem;">
+          <strong style="color:var(--paars);">Besturing:</strong> ▲ gas · ▼ achteruit · ◀ ▶ sturen (WASD, knoppen, of tik direct op een parkeervak op de kaart).
+        </div>
+      </div>
+
+      <div class="phone-card" id="missiePaneel">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
+          <span class="eindterm-tag" id="missieEindterm">WI/K/5.4</span>
+          <span style="font-size:0.82rem; font-weight:800; color:var(--roze);"><span id="missieTimer" style="margin-right:8px;"></span><span id="missieTeller">Missie 1 / 6</span></span>
+        </div>
+
+        <h3 id="missieTitel" style="color:var(--paars); margin-bottom:8px;">Missie</h3>
+        <div class="vraag-tekst" id="missieTekst"></div>
+
+        <div class="winkels-lijst" id="winkelsLijst"></div>
+
+        <div class="reken-box" id="rekenBox">
+          <label for="inBerekening">1. Schrijf jouw berekening op (verplicht):</label>
+          <textarea id="inBerekening" placeholder="Bijv. 25% van 80 = 0,25 x 80 = 20. Nieuwe prijs = 80 - 20 = 60 euro"></textarea>
+
+          <label for="inAntwoord">2. Wat is de laagste prijs in euro's (of het gevraagde getal)?</label>
+          <div class="antwoord-rij">
+            <input id="inAntwoord" type="text" placeholder="Typ alleen het getal, bijv. 60">
+            <button class="btn-primary" style="width:auto; padding:11px 18px;" onclick="controleerAntwoord()">Koop deal! ✔</button>
+          </div>
+
+          <div class="hulp-balk">
+            <button type="button" class="btn-sec" onclick="leesVoor()">🔊 Lees voor</button>
+            <button type="button" class="btn-sec" onclick="hulpPiPluis()">🦉 Hulp van Pi Pluis</button>
+            <button type="button" class="btn-sec" onclick="geefHint()">💡 Hint</button>
+            <button type="button" class="btn-sec" onclick="slaOver()">Sla over ➔</button>
+          </div>
+
+          <div id="feedbackBox" class="feedback"></div>
+          <div id="piPluisBox" class="feedback hint" style="display:none; align-items:flex-start; gap:10px;"></div>
+          <div id="naMissie" style="margin-top:10px; display:none;"><button class="btn-primary" onclick="volgendeMissie()">Volgende missie ➔</button></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SCHERM 3: EINDBAAS TOETS -->
+  <section id="schermToets" class="card hidden">
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
+      <div>
+        <span class="eindterm-tag">EINDBAAS-TOETS · 12 VRAGEN</span>
+        <h2 style="color:var(--paars);">Eindtoets Gemini City</h2>
+      </div>
+      <button class="btn-sec" onclick="sluitEindtoets()">← Terug naar de stad</button>
+    </div>
+    <div id="toetsInhoud"></div>
+  </section>
+
+</div>
+
+<!-- MODAL REKENMACHINE -->
+<div class="modal-bg" id="modalRekenmachine">
+  <div class="modal" style="max-width:340px;">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+      <strong style="color:var(--paars);">Examen-rekenmachine</strong>
+      <button class="btn-sec" style="padding:5px 10px;" onclick="sluitModal('modalRekenmachine')">✕</button>
+    </div>
+    <div class="calc-screen" id="calcDisp">0</div>
+    <div class="calc-keys">
+      <button onclick="calcClear()">C</button>
+      <button onclick="calcAdd('(')">(</button>
+      <button onclick="calcAdd(')')">)</button>
+      <button class="op" onclick="calcAdd('/')">÷</button>
+      <button onclick="calcAdd('7')">7</button>
+      <button onclick="calcAdd('8')">8</button>
+      <button onclick="calcAdd('9')">9</button>
+      <button class="op" onclick="calcAdd('*')">×</button>
+      <button onclick="calcAdd('4')">4</button>
+      <button onclick="calcAdd('5')">5</button>
+      <button onclick="calcAdd('6')">6</button>
+      <button class="op" onclick="calcAdd('-')">−</button>
+      <button onclick="calcAdd('1')">1</button>
+      <button onclick="calcAdd('2')">2</button>
+      <button onclick="calcAdd('3')">3</button>
+      <button class="op" onclick="calcAdd('+')">+</button>
+      <button onclick="calcAdd('0')">0</button>
+      <button onclick="calcAdd('.')">,</button>
+      <button onclick="calcBack()">⌫</button>
+      <button class="eq" onclick="calcEval()">=</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL GARAGE & WINKEL -->
+<div class="modal-bg" id="modalGarage">
+  <div class="modal">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+      <strong style="color:var(--paars);">🏎️ Garage & Pi Pluis Winkel</strong>
+      <button class="btn-sec" style="padding:5px 10px;" onclick="sluitModal('modalGarage')">✕</button>
+    </div>
+    <p style="font-size:0.9rem;">Jouw munten: <strong id="garageMunten" style="color:var(--roze);">0 🪙</strong></p>
+    <p style="font-size:0.84rem; color:var(--grijs);">Koop een snellere sportwagen of wis jouw Wanted-sterren!</p>
+    <div class="shop-grid" id="garageLijst"></div>
+  </div>
+</div>
+
+<!-- MODAL EXPORT VOOR FORMS -->
+<div class="modal-bg" id="modalExport">
+  <div class="modal">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+      <strong style="color:var(--paars);">Resultaten voor Teams / Forms</strong>
+      <button class="btn-sec" style="padding:5px 10px;" onclick="sluitModal('modalExport')">✕</button>
+    </div>
+    <textarea id="exportTekst" readonly style="width:100%; height:190px; padding:10px; border-radius:10px; border:2px solid #DECFF2; font-family:monospace; font-size:0.82rem;"></textarea>
+    <div style="display:flex; gap:8px; margin-top:10px;">
+      <button class="btn-primary" onclick="kopieerExport()">📋 Kopieer tekst</button>
+      <button class="btn-sec" onclick="downloadTxt()">⬇ Download .txt</button>
+    </div>
+    <p id="exportMelding" style="font-size:0.84rem; color:var(--groen); font-weight:700; margin-top:8px;"></p>
+  </div>
+</div>
+
+
+<!-- MODAL CODE -->
+<div class="modal-bg" id="modalCode">
+  <div class="modal" style="max-width:420px; text-align:center;">
+    <h3 style="color:var(--paars);">Schrijf je code op!</h3>
+    <p style="font-size:0.9rem; margin-top:8px;">Met deze code rijd je de volgende les verder waar je gebleven was, ook op een andere computer.</p>
+    <div class="code-groot" id="codeGroot">----</div>
+    <p style="font-size:0.85rem; color:var(--grijs);">Schrijf hem in je agenda of schrift. Je docent kan hem ook opzoeken.</p>
+    <button class="btn-primary" style="margin-top:12px;" onclick="sluitModal('modalCode')">Ik heb mijn code opgeschreven</button>
+  </div>
+</div>
+
+<script src="gta.js"></script>
+</body>
+</html>
