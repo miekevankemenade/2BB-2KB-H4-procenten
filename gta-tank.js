@@ -181,12 +181,21 @@ function tankStaat() {
   if (!S.tank) S.tank = { gemaakt: 0, goed: 0, inEens: 0, fout: 0, soort: {}, log: [] };
   return S.tank;
 }
-function openTank(automatisch) {
+/* modus: "leeg" (energie op), "zelf" (⚡-knop), "checkpoint" (ring op de weg), "winkel" (bij P1/P2/P3).
+   Bij checkpoint en winkel is de som verplicht: het scherm gaat pas dicht als hij goed is. */
+let tankModus = "zelf", tankOpties = {};
+const TANK_VERPLICHT = m => m === "checkpoint" || m === "winkel";
+function openTank(modus, opties) {
   if (!S) return;
+  if (modus === true) modus = "leeg"; else if (modus === false) modus = "zelf";
+  if (modus) { tankModus = modus; tankOpties = opties || {}; }
   tankStaat();
   TQ = maakTankvraag(); tankPogingen = 0; tankHint = false; tankStart = Date.now();
-  $("tankTitel").textContent = automatisch ? "⚡ Energie op! Laad je auto op" : "⚡ Oplaadstation";
+  $("tankTitel").textContent = { leeg: "⚡ Energie op! Laad je auto op", zelf: "⚡ Oplaadstation", checkpoint: "🏁 Checkpoint! Los de som op", winkel: `🛍️ ${tankOpties.naam || "Winkel"}: eerst een som` }[tankModus];
+  const vast = TANK_VERPLICHT(tankModus);
+  $("tankSluit").style.display = vast ? "none" : ""; $("modalTank").dataset.vast = vast ? "1" : "";
   tekenTank(); openModal("modalTank");
+  if (tankModus === "winkel") { const fb = $("tankFeedback"); fb.className = "feedback hint"; fb.textContent = `Los deze som goed op, dan zie je de aanbieding van ${tankOpties.naam || "de winkel"}.`; }
   setTimeout(() => { const i = document.querySelector("#tankTabel input.antw, #tankTabel input"); if (i) i.focus(); }, 80);
 }
 function celHtml(c, rij, kol) {
@@ -227,6 +236,11 @@ function tekenTank() {
   ["tankDeel", "tankKeer"].forEach(id => $(id).addEventListener("input", spiegelen));
   $("tankInhoud").querySelectorAll("input").forEach(i => i.addEventListener("keydown", e => { if (e.key === "Enter") controleerTank(); }));
 }
+function tankVerder() {
+  $("modalTank").dataset.vast = ""; sluitModal("modalTank");
+  const klaar = tankOpties.klaar; tankOpties = {}; tankModus = "zelf";
+  if (typeof klaar === "function") klaar();
+}
 function tankHintGeven() {
   tankHint = true;
   const fb = $("tankFeedback"); fb.className = "feedback hint"; fb.innerHTML = "💡 " + esc(TQ.hint);
@@ -251,8 +265,9 @@ function controleerTank() {
     if (window.Stad) Stad.energieBijgewerkt(erbij);
     updateHud(); bewaar();
     const vol = S.energie >= 100;
-    $("tankInhoud").querySelector(".hulp-balk").innerHTML = `<button type="button" class="btn-primary" style="width:auto" onclick="sluitModal('modalTank')">🚗 Verder rijden</button>` +
-      (vol ? "" : `<button type="button" class="btn-sec" onclick="openTank()">⚡ Nog een vraag (+energie)</button>`);
+    const verder = tankModus === "winkel" ? "🛍️ Bekijk de aanbieding" : "🚗 Verder rijden";
+    $("tankInhoud").querySelector(".hulp-balk").innerHTML = `<button type="button" class="btn-primary" style="width:auto" onclick="tankVerder()">${verder}</button>` +
+      (vol || TANK_VERPLICHT(tankModus) ? "" : `<button type="button" class="btn-sec" onclick="openTank('zelf')">⚡ Nog een vraag (+energie)</button>`);
     $("tankTeller").textContent = `Goed in één keer: +${ENERGIE_GOED}% energie · na een hint of 2e poging: +${ENERGIE_LATER}% · vandaag ${t.goed} van ${t.gemaakt} goed`;
     $("tankInhoud").querySelector(".tank-meter").innerHTML = `<span>Energie</span><div class="tank-balk"><i style="width:${Math.round(S.energie)}%"></i></div><b>${Math.round(S.energie)}%</b>`;
     return;

@@ -952,18 +952,50 @@ function naarVolgende() {
   const bz = Spel.bezocht(m);
   const open = winkelObj.filter(o => o.wijk === m.wijk && !bz[o.i]).sort((a, b) => Math.hypot(a.lot.x - speler.x, a.lot.z - speler.z) - Math.hypot(b.lot.x - speler.x, b.lot.z - speler.z));
   zetRoute(open.length ? open[0].lot : null, false);
+  plaatsCheckpoint();
+}
+/* ---------------- ⚡-checkpoint op de weg: halverwege de route naar de volgende winkel ---------------- */
+let cp = null, cpMesh = null;
+function maakCheckpoint() {
+  cpMesh = new THREE.Group();
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(4.5, 0.4, 8, 40), new THREE.MeshBasicMaterial({ color: 0x3FA9F5 })); ring.rotation.x = -Math.PI / 2; ring.position.y = 0.25;
+  const straal = new THREE.Mesh(new THREE.CylinderGeometry(4.2, 4.2, 18, 32, 1, true), new THREE.MeshBasicMaterial({ color: 0x3FA9F5, transparent: true, opacity: 0.22, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending })); straal.position.y = 9;
+  const s = bord("⚡ SOM", "#000", "#3FA9F5", 6, 2.4); s.position.y = 6;
+  cpMesh.add(ring, straal, s); cpMesh.userData = { ring, straal }; cpMesh.visible = false; scene.add(cpMesh);
+}
+function plaatsCheckpoint() {
+  cp = null; if (cpMesh) cpMesh.visible = false;
+  if (!cpMesh || route.length < 2) return;
+  const pts = route, lengtes = []; let tot = 0;
+  for (let i = 1; i < pts.length; i++) { const l = Math.hypot(pts[i].x - pts[i - 1].x, pts[i].z - pts[i - 1].z); lengtes.push(l); tot += l; }
+  if (tot + Math.hypot(pts[0].x - speler.x, pts[0].z - speler.z) < 110 || tot < 40) return;
+  let rest = tot / 2;
+  for (let i = 1; i < pts.length; i++) {
+    if (rest <= lengtes[i - 1]) { const f = rest / lengtes[i - 1]; cp = { x: pts[i - 1].x + (pts[i].x - pts[i - 1].x) * f, z: pts[i - 1].z + (pts[i].z - pts[i - 1].z) * f }; break; }
+    rest -= lengtes[i - 1];
+  }
+  if (cp && Math.hypot(cp.x - speler.x, cp.z - speler.z) < 25) cp = null;
+  if (cp) { cpMesh.position.set(cp.x, 0, cp.z); cpMesh.visible = true; }
+}
+function checkpointCheck(dt) {
+  if (!cp) return;
+  cpMesh.userData.ring.rotation.z += dt * 2; cpMesh.userData.straal.material.opacity = 0.18 + Math.sin(tijd * 4) * 0.06;
+  if (Math.hypot(speler.x - cp.x, speler.z - cp.z) < 5.2 && window.Spel && Spel.tanken) {
+    cp = null; cpMesh.visible = false; speler.v = speler.vx = speler.vz = 0; autopiloot = false; keys = {};
+    Geluid.pling(); if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+    Spel.tanken("checkpoint", { klaar: () => toast("🏁 Checkpoint gehaald! Rijd verder naar de winkel.", 2200) });
+  }
 }
 function bezoekCheck() {
   const m = huidigeMissie(); if (!m) return;
   const bz = Spel.bezocht(m);
   winkelObj.forEach(o => {
     if (o.wijk !== m.wijk || bz[o.i]) return;
-    if (Math.hypot(speler.x - o.lot.x, speler.z - o.lot.z) < 5.5) {
-      const t = Spel.bezoek(o.i);
-      Geluid.bezoek(); banner(Spel.winkels(m)[o.i].n, t, hexCss(KLEUR_P[o.i]), 3200);
-      zetWinkelborden();
-      if (Spel.bezocht(m).every(Boolean)) { zetRoute(null); setTimeout(() => { toast("Alle winkels bezocht! Reken nu uit waar het het goedkoopst is."); if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); }, 900); }
-      else naarVolgende();
+    if (Math.hypot(speler.x - o.lot.x, speler.z - o.lot.z) < 5.5 && !o.wachtSom) {
+      speler.v = speler.vx = speler.vz = 0; autopiloot = false; keys = {};
+      if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+      if (Spel.tanken) { o.wachtSom = true; Geluid.pling(); Spel.tanken("winkel", { naam: Spel.winkels(m)[o.i].n, klaar: () => { o.wachtSom = false; winkelBezocht(o, m); } }); }
+      else winkelBezocht(o, m);
     }
   });
   if (Math.hypot(speler.x - GARAGE.x, speler.z - GARAGE.z) < 6 && garageCooldown <= 0) {
@@ -971,6 +1003,14 @@ function bezoekCheck() {
     if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
     if (window.Spel) Spel.garage();
   }
+}
+function winkelBezocht(o, m) {
+  if (huidigeMissie() !== m) return;
+  const t = Spel.bezoek(o.i);
+  Geluid.bezoek(); banner(Spel.winkels(m)[o.i].n, t, hexCss(KLEUR_P[o.i]), 3200);
+  zetWinkelborden();
+  if (Spel.bezocht(m).every(Boolean)) { zetRoute(null); cp = null; cpMesh.visible = false; setTimeout(() => toast("Alle winkels bezocht! Reken nu uit waar het het goedkoopst is."), 900); }
+  else naarVolgende();
 }
 function updatePijl() {
   const m = huidigeMissie(); if (!m) { pijl.visible = false; return; }
@@ -998,6 +1038,7 @@ function tekenMinikaart() {
   const m = huidigeMissie();
   if (m) { const bz = Spel.bezocht(m); winkelObj.filter(o => o.wijk === m.wijk).forEach(o => stip(o.lot.x, o.lot.z, bz[o.i] ? "#777" : hexCss(KLEUR_P[o.i]), 9, bz[o.i] ? "✓" : "P" + (o.i + 1))); }
   stip(GARAGE.x, GARAGE.z, "#72CC72", 8, "€");
+  if (cp) stip(cp.x, cp.z, "#3FA9F5", 8, "⚡");
   stip(BUREAU.x, BUREAU.z, "#2a6bff", 7, "P", "#fff");
   Samen.peers.forEach(p => { if (p.auto) stip(p.rx, p.rz, "#ffffff", 6, (p.info.n || "?")[0]); });
   politie.forEach(c => stip(c.x, c.z, Math.floor(tijd * 6) % 2 ? "#e2342a" : "#2a6bff", 5, null, "#fff"));
@@ -1272,7 +1313,7 @@ function lus(nu) {
     gas = updateSpeler(dt);
     updateVerkeer(dt); updateMensen(dt); updateMuntjes(dt); updateVonken(dt);
     sirene = updatePolitie(dt);
-    bezoekCheck(); updatePijl();
+    bezoekCheck(); checkpointCheck(dt); updatePijl();
     winkelObj.forEach(o => { o.ring.rotation.z += dt; o.straal.material.opacity = 0.16 + Math.sin(tijd * 3) * 0.05; });
     garageRing.rotation.z -= dt;
     checkSnelheid(dt);
@@ -1323,6 +1364,7 @@ function bouw() {
   speler.mesh.add(koplamp, koplamp.target);
   const pg = new THREE.ConeGeometry(0.55, 1.5, 3); pg.rotateX(Math.PI / 2);
   pijl = new THREE.Mesh(pg, new THREE.MeshBasicMaterial({ color: 0xA35EC9 })); scene.add(pijl);
+  maakCheckpoint();
   maakVerkeer(24); maakMensen(70); maakMuntjes(24); maakEffecten();
   maakOmgeving();
   zetKwaliteit(HOOG, true);
@@ -1346,11 +1388,11 @@ window.Stad = {
       const s = startVan(m.wijk); speler.x = s.x; speler.z = s.z; speler.h = s.h; speler.v = speler.vx = speler.vz = 0; speler.y = 0;
       camera.position.set(speler.x - Math.sin(speler.h) * 12, 6, speler.z - Math.cos(speler.h) * 12);
     }
-    laatsteWijk = m.wijk; zetWinkelborden(); naarVolgende();
+    laatsteWijk = m.wijk; winkelObj.forEach(o => o.wachtSom = false); zetWinkelborden(); naarVolgende();
   },
   route(i) {
     const m = huidigeMissie(); if (!m) return;
-    if (!THREE_OK) { Spel.bezoek(i); return; }
+    if (!THREE_OK) { if (Spel.tanken) Spel.tanken("winkel", { naam: Spel.winkels(m)[i].n, klaar: () => Spel.bezoek(i) }); else Spel.bezoek(i); return; }
     const o = winkelObj.find(o => o.wijk === m.wijk && o.i === i); if (!o) return;
     zetRoute(o.lot, true); toast("📍 GPS: de auto rijdt naar " + Spel.winkels(m)[i].n, 1800);
   },
@@ -1367,6 +1409,6 @@ window.Stad = {
   loslaten() { keys = {}; },
   energieBijgewerkt(n) { Geluid.pling(); banner("+" + n + "% energie", "", "#3FA9F5", 1600); leegGemeld = false; },
   get werkt() { return !!THREE_OK; },
-  get info() { return { politie: politie.length, verkeer: verkeer.length, mensen: mensen.length, x: speler.x, z: speler.z, v: speler.v, wanted, route: route.length, auto: autopiloot, hoog: HOOG, samen: Samen.aan, klasgenoten: [...Samen.peers.values()].filter(p => p.status === "open").map(p => p.info.n), status: Samen.status, calls: renderer ? renderer.info.render.calls : 0 }; }
+  get info() { return { checkpoint: cp ? { x: cp.x, z: cp.z } : null, politie: politie.length, verkeer: verkeer.length, mensen: mensen.length, x: speler.x, z: speler.z, v: speler.v, wanted, route: route.length, auto: autopiloot, hoog: HOOG, samen: Samen.aan, klasgenoten: [...Samen.peers.values()].filter(p => p.status === "open").map(p => p.info.n), status: Samen.status, calls: renderer ? renderer.info.render.calls : 0 }; }
 };
 })();

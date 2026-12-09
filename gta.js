@@ -670,7 +670,7 @@ addEventListener("keydown", e => {
    ============================================================= */
 function openModal(id) { $(id).classList.add("open"); if (window.Stad) Stad.loslaten(); }
 function sluitModal(id) { $(id).classList.remove("open"); }
-document.querySelectorAll(".modal-bg").forEach(b => b.addEventListener("click", e => { if (e.target === b && b.id !== "modalCode") sluitModal(b.id); }));
+document.querySelectorAll(".modal-bg").forEach(b => b.addEventListener("click", e => { if (e.target === b && b.id !== "modalCode" && b.dataset.vast !== "1") sluitModal(b.id); }));
 
 function openGarage() { tekenGarage(); openModal("modalGarage"); }
 function tekenGarage() {
