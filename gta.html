@@ -477,8 +477,9 @@
 
         <div style="margin-top:18px; padding-top:14px; border-top:2px dashed #D8C7EC; font-size:0.83rem; color:var(--grijs);">
           <strong style="color:var(--paars);">Zo werkt het spel:</strong><br>
-          • Rijd met je auto (pijltjes / WASD, knoppen of klik op de kaart) naar de winkels.<br>
-          • Parkeer in het gekleurde vak voor de winkel om de prijs te bekijken.<br>
+          • Rijd door de 3D-stad (pijltjes / WASD, of tik op de stad) naar de winkels.<br>
+          • Rijd door de gekleurde lichtring bij de winkel om de prijs te zien.<br>
+          • Foute deal? Dan krijg je Wanted-sterren en komt de politie achter je aan!<br>
           • Koop het product bij de <strong>goedkoopste winkel</strong>.<br>
           • Schrijf altijd je berekening op!
         </div>
@@ -518,7 +519,7 @@
           </div>
         </div>
         <div class="card" style="margin-top:10px; padding:12px; font-size:0.84rem;">
-          <strong style="color:var(--paars);">Besturing:</strong> ▲ gas · ▼ achteruit · ◀ ▶ sturen (WASD, knoppen, of tik direct op een parkeervak op de kaart).
+          <strong style="color:var(--paars);">Besturing:</strong> ▲ gas · ▼ rem/achteruit · ◀ ▶ sturen (pijltjes of WASD) · spatie = handrem (driften!) · C = camera · H = toeter · R = radio · M = geluid · F = volledig scherm.<br><strong style="color:var(--paars);">GPS:</strong> tik op de stad of op 📍 GPS bij een winkel, dan rijdt je auto er vanzelf heen. Bij Wanted-sterren komt de politie: rijd weg of ga naar <strong>SPUIT &amp; WIS</strong> (€ op de kaart).
         </div>
       </div>
 
@@ -646,6 +647,9 @@
   </div>
 </div>
 
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/utils/BufferGeometryUtils.js"></script>
 <script src="gta.js"></script>
+<script src="gta3d.js"></script>
 </body>
 </html>

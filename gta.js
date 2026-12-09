@@ -253,7 +253,8 @@ const TOETS = {
 
 /* ---------------- garage ---------------- */
 const GARAGE = [
-  { id: "ster", naam: "Wis 1 Wanted-ster", prijs: 15, icoon: "🚔", herhaal: true },
+  { id: "spuit", naam: "Spuit & Wis: alle sterren weg", prijs: 25, icoon: "🎨", herhaal: true },
+  { id: "ster", naam: "Wis 1 Wanted-ster", prijs: 10, icoon: "🚔", herhaal: true },
   { id: "sport", naam: "Sportwagen (sneller)", prijs: 60, icoon: "🏎️" },
   { id: "k-roze", naam: "Roze lak", prijs: 20, icoon: "🎨", kleur: "#E924D5" },
   { id: "k-cyaan", naam: "Neon-blauwe lak", prijs: 20, icoon: "🎨", kleur: "#45EDFF" },
@@ -384,7 +385,8 @@ function naarSpel() {
   $("hudBalk").style.display = "flex";
   $("toonCode").textContent = S.proef ? "PROEF" : (S.code || "geen (offline)");
   if (!huidigOpen()) huidig = eersteOpen();
-  updateHud(); tekenTabs(); toonMissie(); startLus();
+  Stad.start(); Stad.zetWanted(S.wanted || 0);
+  updateHud(); tekenTabs(); toonMissie();
 }
 
 /* =============================================================
@@ -437,7 +439,7 @@ function toonMissie() {
   $("piPluisBox").style.display = "none";
   missieStart = Date.now();
   timerEind = (m.wijk === 3 && !x.opgelost) ? Date.now() + 120000 : 0;
-  zetAuto(); toonWinkels();
+  toonWinkels(); Stad.nieuweMissie();
   if (x.opgelost) toonGoedUitleg(m, x, true);
   $("naMissie").style.display = x.opgelost ? "block" : "none";
 }
@@ -450,7 +452,7 @@ function toonWinkels(dik) {
     if (dik) t = t.replace(/(\d+(?:,\d+)?)/g, '<span class="dik-getal">$1</span>');
     return `<div class="winkel-item ${bz[i] ? "bezocht" : ""}">
       <div><span class="winkel-badge" style="background:${KLEUREN[i]}; color:#1E162B;">P${i + 1}</span> <strong>${esc(o.n)}</strong></div>
-      <div class="winkel-prijs">${bz[i] ? t : '<span style="color:var(--grijs); font-weight:600;">📍 Rijd naar parkeerplek P' + (i + 1) + "</span>"}</div>
+      <div class="winkel-prijs">${bz[i] ? t : '<span style="color:var(--grijs); font-weight:600;">Rijd naar P' + (i + 1) + '</span><button type="button" class="gps" onclick="Stad.route(' + i + ')">📍 GPS</button>'}</div>
     </div>`;
   }).join("");
 }
@@ -492,16 +494,14 @@ function controleerAntwoord() {
     fb.innerHTML = `✅ <strong>Deal gekocht voor ${eur(goedAntw)}!</strong> +${x.punten} punten · +${munt} 🪙${optijd ? " (tijdbonus!)" : ""}`;
     toonGoedUitleg(m, x, false);
     $("naMissie").style.display = "block";
+    Stad.geslaagd(munt);
     tekenTabs();
   } else {
-    S.wanted = (S.wanted || 0) + 1; sirene = 90; S.game.reeks = 0;
+    S.wanted = Math.min(5, (S.wanted || 0) + 1); S.game.reeks = 0; Stad.alarm(S.wanted);
     const fouten = x.pogingen.filter(q => !q.goed).length;
     fb.className = "feedback fout";
     let t = `🚨 <strong>Alarm! Dat klopt niet.</strong> ${esc(p.cat)}.`;
-    if (S.wanted >= 5) {
-      const boete = Math.min(20, S.game.munten); S.game.munten -= boete; S.wanted = 0;
-      t += `<br>🚔 <strong>BUSTED!</strong> 5 Wanted-sterren: je betaalt ${boete} 🪙 boete en begint weer met 0 sterren.`;
-    }
+    t += `<br>🚔 Je hebt ${S.wanted} Wanted-${S.wanted === 1 ? "ster" : "sterren"}: de politie komt eraan. Rijd weg of ga naar SPUIT & WIS.`;
     if (fouten === 1) t += "<br>Controleer je berekening per winkel. Gebruik eventueel de 💡 hint.";
     if (fouten >= 2) t += "<br>Kijk nog eens naar de 💡 hint of vraag 🦉 hulp van Pi Pluis.";
     fb.innerHTML = t;
@@ -613,135 +613,35 @@ function leesVoor() {
 }
 
 /* =============================================================
-   STAD + AUTO (canvas)
+   KOPPELING MET DE 3D-STAD (gta3d.js)
    ============================================================= */
-const cv = $("stadCanvas"), ctx = cv.getContext("2d");
-const car = { x: 260, y: 228, a: -Math.PI / 2, v: 0 };
-let keys = {}, doel = null, sirene = 0, vast = 0, lusLoopt = false;
-const GEBOUWEN = [
-  { x: 50, y: 50, w: 110, h: 98, winkel: 0 },
-  { x: 360, y: 50, w: 110, h: 98, winkel: 1 },
-  { x: 200, y: 375, w: 120, h: 85, winkel: 2 },
-  { x: 55, y: 285, w: 120, h: 150 },
-  { x: 345, y: 285, w: 120, h: 150 }
-];
-const zone = i => ({ x: SPOTS[i].x - 32, y: SPOTS[i].y - 17, w: 64, h: 34 });
-const binnen = (px, py, r, m = 0) => px > r.x - m && px < r.x + r.w + m && py > r.y - m && py < r.y + r.h + m;
-
-function zetAuto() { car.x = 260; car.y = 228; car.a = -Math.PI / 2; car.v = 0; doel = null; }
-function setKey(k, aan) { keys[k] = aan; if (aan) doel = null; }
-const MAP = { ArrowUp: "ArrowUp", ArrowDown: "ArrowDown", ArrowLeft: "ArrowLeft", ArrowRight: "ArrowRight", w: "ArrowUp", s: "ArrowDown", a: "ArrowLeft", d: "ArrowRight", W: "ArrowUp", S: "ArrowDown", A: "ArrowLeft", D: "ArrowRight" };
-function magSturen(e) { const t = e.target; return !(t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.isContentEditable)) && !$("schermSpel").classList.contains("hidden") && !document.querySelector(".modal-bg.open"); }
-addEventListener("keydown", e => { if (!MAP[e.key] || !magSturen(e)) return; e.preventDefault(); setKey(MAP[e.key], true); });
-addEventListener("keyup", e => { if (MAP[e.key]) keys[MAP[e.key]] = false; });
-addEventListener("blur", () => { keys = {}; });
-cv.addEventListener("pointerdown", e => {
-  const b = cv.getBoundingClientRect(), x = (e.clientX - b.left) * cv.width / b.width, y = (e.clientY - b.top) * cv.height / b.height;
-  for (let i = 0; i < 3; i++) if (binnen(x, y, zone(i), 14) || binnen(x, y, GEBOUWEN[i])) { doel = { x: SPOTS[i].x, y: SPOTS[i].y }; return; }
-  doel = { x, y };
-});
-
-function stap() {
-  const max = S && S.game.gekocht.includes("sport") ? 4.2 : 3;
-  const handmatig = keys.ArrowUp || keys.ArrowDown || keys.ArrowLeft || keys.ArrowRight;
-  if (handmatig) doel = null;
-  if (doel) {
-    const dx = doel.x - car.x, dy = doel.y - car.y, d = Math.hypot(dx, dy);
-    let diff = Math.atan2(dy, dx) - car.a; while (diff > Math.PI) diff -= 2 * Math.PI; while (diff < -Math.PI) diff += 2 * Math.PI;
-    car.a += Math.max(-0.15, Math.min(0.15, diff));
-    car.v = Math.abs(diff) > 1.2 ? 0.8 : Math.min(max, d / 12 + 0.4);
-    if (d < 5) { doel = null; car.v = 0; }
-  } else {
-    if (keys.ArrowUp) car.v = Math.min(max, car.v + 0.18);
-    else if (keys.ArrowDown) car.v = Math.max(-1.6, car.v - 0.16);
-    else car.v *= 0.92;
-    if (Math.abs(car.v) < 0.03) car.v = 0;
-    const draai = 0.06 * (car.v === 0 ? 0.6 : Math.sign(car.v));
-    if (keys.ArrowLeft) car.a -= draai;
-    if (keys.ArrowRight) car.a += draai;
+function bezoekWinkel(i) {
+  const m = MISSIES[huidig], bz = bezochtVan(m);
+  if (bz[i]) return tekstVan(winkelsVan(m)[i]);
+  bz[i] = true; toonWinkels(); bewaar();
+  if (alleBezocht(m) && !item(m.id).opgelost) {
+    const fb = $("feedbackBox"); fb.className = "feedback hint";
+    fb.textContent = "🛍️ Alle drie de winkels bezocht! Reken nu uit waar het het goedkoopst is.";
   }
-  const nx = car.x + Math.cos(car.a) * car.v, ny = car.y + Math.sin(car.a) * car.v;
-  const botst = nx < 12 || ny < 12 || nx > 508 || ny > 508 || GEBOUWEN.some(g => binnen(nx, ny, g, 9));
-  if (botst) { car.v *= -0.3; if (doel && ++vast > 20) { doel = null; vast = 0; } }
-  else { car.x = nx; car.y = ny; vast = 0; }
-  if (S) {
-    const m = MISSIES[huidig], bz = bezochtVan(m);
-    for (let i = 0; i < 3; i++) if (!bz[i] && binnen(car.x, car.y, zone(i))) {
-      bz[i] = true; toonWinkels(); bewaar();
-      if (alleBezocht(m) && !item(m.id).opgelost) { const fb = $("feedbackBox"); fb.className = "feedback hint"; fb.textContent = "🛍️ Alle drie de winkels bezocht! Reken nu uit waar het het goedkoopst is."; }
-    }
-  }
-  if (sirene > 0) sirene--;
+  return tekstVan(winkelsVan(m)[i]);
 }
-
-function rondRect(x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
-function teken() {
-  const m = MISSIES[huidig], w = WIJKEN[m.wijk], ws = winkelsVan(m), bz = bezochtVan(m);
-  ctx.fillStyle = w.gras; ctx.fillRect(0, 0, 520, 520);
-  // wegen
-  ctx.fillStyle = w.weg;
-  ctx.fillRect(0, 195, 520, 62); ctx.fillRect(229, 0, 62, 372); ctx.fillRect(0, 462, 520, 50);
-  ctx.fillRect(0, 0, 40, 520); ctx.fillRect(480, 0, 40, 520); ctx.fillRect(180, 257, 160, 115);
-  ctx.strokeStyle = "rgba(255,255,255,0.55)"; ctx.lineWidth = 3; ctx.setLineDash([14, 12]);
-  ctx.beginPath(); ctx.moveTo(0, 226); ctx.lineTo(520, 226); ctx.moveTo(260, 0); ctx.lineTo(260, 195); ctx.moveTo(0, 487); ctx.lineTo(520, 487); ctx.stroke();
-  ctx.setLineDash([]);
-  // gebouwen
-  GEBOUWEN.forEach(g => {
-    if (g.winkel == null) {
-      ctx.fillStyle = "rgba(0,0,0,0.25)"; rondRect(g.x, g.y, g.w, g.h, 10); ctx.fill();
-      for (let i = 0; i < 6; i++) { ctx.fillStyle = "#2E7D32"; ctx.beginPath(); ctx.arc(g.x + 22 + (i % 3) * 38, g.y + 35 + Math.floor(i / 3) * 70, 15, 0, 7); ctx.fill(); }
-      return;
-    }
-    const i = g.winkel;
-    ctx.fillStyle = "#F1EAF9"; rondRect(g.x, g.y, g.w, g.h, 10); ctx.fill();
-    ctx.fillStyle = KLEUREN[i]; rondRect(g.x, g.y, g.w, 26, 10); ctx.fill(); ctx.fillRect(g.x, g.y + 14, g.w, 12);
-    ctx.fillStyle = "#1E162B"; ctx.font = "bold 12px Montserrat, sans-serif"; ctx.textAlign = "center";
-    ctx.fillText(ws[i].n, g.x + g.w / 2, g.y + 18);
-    ctx.font = "bold 26px Montserrat, sans-serif";
-    ctx.fillText(bz[i] ? "✓" : "?", g.x + g.w / 2, g.y + 66);
-  });
-  // parkeervakken
-  for (let i = 0; i < 3; i++) {
-    const z = zone(i);
-    ctx.fillStyle = bz[i] ? "rgba(69,237,255,0.25)" : "rgba(255,255,255,0.12)"; ctx.fillRect(z.x, z.y, z.w, z.h);
-    ctx.strokeStyle = KLEUREN[i]; ctx.lineWidth = 3; ctx.setLineDash([6, 4]); ctx.strokeRect(z.x, z.y, z.w, z.h); ctx.setLineDash([]);
-    ctx.fillStyle = "#fff"; ctx.font = "bold 13px Montserrat, sans-serif"; ctx.textAlign = "center"; ctx.fillText("P" + (i + 1), z.x + z.w / 2, z.y + z.h / 2 + 5);
-  }
-  // doel
-  if (doel) { ctx.strokeStyle = "#45EDFF"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(doel.x, doel.y, 9, 0, 7); ctx.stroke(); }
-  // auto
-  ctx.save(); ctx.translate(car.x, car.y); ctx.rotate(car.a);
-  const sport = S && S.game.gekocht.includes("sport");
-  ctx.fillStyle = "rgba(0,0,0,0.35)"; rondRect(-14, -8, 30, 18, 5); ctx.fill();
-  ctx.fillStyle = (S && S.kleur) || "#F8FAFC"; rondRect(-15, -9, 30, 18, 5); ctx.fill();
-  ctx.fillStyle = "#1E293B"; ctx.fillRect(2, -7, 7, 14); ctx.fillRect(-11, -7, 5, 14);
-  if (sport) { ctx.fillStyle = "#E924D5"; ctx.fillRect(-15, -2, 30, 4); }
-  ctx.fillStyle = "#FDE68A"; ctx.fillRect(13, -8, 3, 4); ctx.fillRect(13, 4, 3, 4);
-  if (S && S.game.gekocht.includes("zwaai")) { ctx.fillStyle = (Date.now() >> 7) % 2 ? "#3B82F6" : "#EF4444"; ctx.fillRect(-4, -3, 5, 6); }
-  ctx.restore();
-  // wijknaam
-  ctx.fillStyle = "rgba(20,10,35,0.7)"; rondRect(46, 466, 210, 26, 8); ctx.fill();
-  ctx.fillStyle = w.accent; ctx.font = "bold 13px Montserrat, sans-serif"; ctx.textAlign = "left"; ctx.fillText("📍 " + w.naam, 54, 484);
-  // sirene
-  if (sirene > 0) {
-    ctx.fillStyle = (Math.floor(sirene / 8) % 2) ? "rgba(239,68,68,0.28)" : "rgba(59,130,246,0.28)"; ctx.fillRect(0, 0, 520, 520);
-    ctx.fillStyle = "#fff"; ctx.font = "900 34px Montserrat, sans-serif"; ctx.textAlign = "center"; ctx.fillText("🚨 WANTED 🚨", 260, 130);
-  }
+function gepakt() {
+  const boete = Math.min(15, S.game.munten); S.game.munten -= boete; S.wanted = 0;
+  Stad.zetWanted(0); updateHud(); bewaar(); return boete;
 }
+function ontsnapt() { S.wanted = Math.max(0, (S.wanted || 0) - 1); Stad.zetWanted(S.wanted); updateHud(); bewaar(); }
+function muntGepakt(n) { S.game.munten += n; S.game.verdiend += n; S.game.straat = (S.game.straat || 0) + n; updateHud(); bewaar(); }
+window.Spel = {
+  staat: () => S, missie: () => (S ? MISSIES[huidig] : null), winkels: winkelsVan, bezocht: bezochtVan,
+  bezoek: bezoekWinkel, gepakt, ontsnapt, munt: muntGepakt, garage: openGarage
+};
 function tickTimer() {
   const el = $("missieTimer");
   if (!timerEind) { el.textContent = ""; return; }
   const s = Math.max(0, Math.ceil((timerEind - Date.now()) / 1000));
   el.textContent = s > 0 ? `⏱ ${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")} bonus` : "⏱ tijd voorbij";
 }
-function startLus() {
-  if (lusLoopt) return; lusLoopt = true;
-  const lus = () => {
-    if ($("schermSpel").classList.contains("hidden") || !S) { lusLoopt = false; return; }
-    stap(); teken(); tickTimer(); requestAnimationFrame(lus);
-  };
-  requestAnimationFrame(lus);
-}
+setInterval(tickTimer, 500);
 
 /* =============================================================
    REKENMACHINE
@@ -767,7 +667,7 @@ addEventListener("keydown", e => {
 /* =============================================================
    MODALS + GARAGE
    ============================================================= */
-function openModal(id) { $(id).classList.add("open"); keys = {}; }
+function openModal(id) { $(id).classList.add("open"); if (window.Stad) Stad.loslaten(); }
 function sluitModal(id) { $(id).classList.remove("open"); }
 document.querySelectorAll(".modal-bg").forEach(b => b.addEventListener("click", e => { if (e.target === b && b.id !== "modalCode") sluitModal(b.id); }));
 
@@ -789,9 +689,9 @@ function koop(id) {
   const g = GARAGE.find(x => x.id === id); if (!g) return;
   const bezit = S.game.gekocht.includes(id);
   if (g.kleur && bezit) { S.kleur = g.kleur; }
-  else if (g.herhaal) { if (S.wanted <= 0 || S.game.munten < g.prijs) return; S.game.munten -= g.prijs; S.wanted--; }
+  else if (g.herhaal) { if (S.wanted <= 0 || S.game.munten < g.prijs) return; S.game.munten -= g.prijs; S.wanted = id === "spuit" ? 0 : S.wanted - 1; Stad.zetWanted(S.wanted); }
   else { if (bezit || S.game.munten < g.prijs) return; S.game.munten -= g.prijs; S.game.gekocht.push(id); if (g.kleur) S.kleur = g.kleur; }
-  updateHud(); tekenGarage(); bewaar();
+  updateHud(); tekenGarage(); bewaar(); Stad.autoBijwerken();
 }
 
 /* =============================================================

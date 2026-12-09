@@ -27,6 +27,10 @@ Leergame voor hoofdstuk 4 Procenten, voor 2BB (basis) en 2KB (kader) in één ap
 
 Extra spel bij H4: de leerling rijdt met een auto door Gemini City langs drie winkels, rekent de prijzen uit en koopt bij de goedkoopste.
 
+**3D-stad in GTA-stijl** (`gta3d.js`, met three.js): een eiland met vier wijken (Centrum overdag, Havenkwartier met containers en kranen, Boulevard bij zonsondergang, VIP-District 's nachts met neon). De camera volgt de auto. Er is verkeer, er lopen voetgangers (die springen opzij, niemand wordt aangereden), er liggen munten op straat, en er zijn een minikaart, een GPS-pijl, remsporen bij driften, motorgeluid, een toeter en Radio Pi FM.
+Bij een fout antwoord krijg je een Wanted-ster en komt de politie achter je aan: rijd weg (na 10 seconden ben je een ster kwijt), of ga naar **SPUIT & WIS** (€ op de kaart). Word je gepakt, dan betaal je munten boete. Typ je in een invulvak, dan staat de stad op pauze. Werkt 3D niet op een computer, dan rijden de GPS-knoppen je meteen naar de winkel.
+Toetsen: pijltjes/WASD, spatie = handrem, C = camera, H = toeter, R = radio, M = geluid, F = volledig scherm. Tikken op de stad = GPS erheen.
+
 - 4 wijken × 6 missies (Centrum: korting en verhoging · Havenkwartier: euro's tegen procenten · Boulevard: btw en twee stappen · VIP-District: alles door elkaar, met tijdbonus).
 - Basis en kader hebben elk eigen getallen. De goede antwoorden rekent het spel zelf uit.
 - Eerst alle drie de winkels bezoeken, berekening verplicht. Fout antwoord = Wanted-ster (bij 5: boete in munten).
@@ -45,7 +49,8 @@ Extra spel bij H4: de leerling rijdt met een auto door Gemini City langs drie wi
 | `pipluis.js` | Pi Pluis, munten, badges, levels en winkel. |
 | `pipluis/` | De plaatjes van Pi Pluis. |
 | `docent.html` + `docent-extra.js` | Resultaten voor de docent, met niveau, route, uitleg, hints en eindtoets per leerling. |
-| `gta.html` + `gta.js` | Het spel GTA Prijsjacht. |
+| `gta.html` + `gta.js` | Het spel GTA Prijsjacht: missies, toets, opslaan. |
+| `gta3d.js` | De 3D-stad: auto, verkeer, politie, geluid, minikaart. |
 | `config.js` | Supabase-gegevens en de naam van de app (`MODULE`). |
 | `supabase.sql` | Script voor de tabellen (bestaan al in het project). |
 
