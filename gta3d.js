@@ -75,7 +75,16 @@ canvas#stadCanvas{aspect-ratio:4/3!important;cursor:pointer}
 @keyframes knipper{50%{opacity:.4}}
 .h3d-snel{right:12px;bottom:12px;font-family:'Anton','Oswald',sans-serif;font-size:clamp(17px,3vw,26px)}
 .h3d-snel small{font-family:'Oswald',sans-serif;font-size:.55em;opacity:.85}
-.h3d-kaart{left:10px;bottom:10px;width:clamp(100px,24%,165px);aspect-ratio:1;border-radius:6px;border:3px solid rgba(0,0,0,.85);box-shadow:0 4px 14px rgba(0,0,0,.6);background:#222}
+.h3d-kaart{left:10px;bottom:10px;width:clamp(120px,28%,200px);aspect-ratio:1;border-radius:6px;border:3px solid rgba(0,0,0,.85);box-shadow:0 4px 14px rgba(0,0,0,.6);background:#222;pointer-events:auto;cursor:zoom-in}
+.h3d-nav{top:10px;left:50%;transform:translateX(-50%);display:none;align-items:center;gap:10px;background:rgba(0,0,0,.78);border-left:5px solid #A35EC9;padding:6px 14px 6px 10px;border-radius:3px;text-shadow:none;max-width:60%}
+.h3d-nav .pijl{font-size:clamp(26px,4.5vw,42px);line-height:1;color:#fff;font-family:Arial,sans-serif;font-weight:700}
+.h3d-nav .wat{font-family:'Oswald',sans-serif;font-size:clamp(13px,2.1vw,19px);font-weight:600;line-height:1.15}
+.h3d-nav .waar{display:block;font-size:.72em;font-weight:400;color:#d8c3ee}
+.h3d-nav.om{border-left-color:#e2342a}.h3d-nav.aan{display:flex}
+#modalStadkaart .modal{max-width:680px;padding:14px}
+#grootKaart{width:100%;height:auto;aspect-ratio:1;display:block;border-radius:4px;cursor:crosshair;background:#3b6f8f}
+.kaart-leg{display:flex;flex-wrap:wrap;gap:6px 14px;font-family:'Oswald',sans-serif;font-size:13px;color:#ddd;margin-top:8px}
+.kaart-leg i{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:4px;vertical-align:-1px;border:1px solid #000}
 .h3d-banner{left:0;right:0;top:30%;text-align:center;font-family:'Anton','Oswald',sans-serif;font-size:clamp(28px,6.5vw,60px);letter-spacing:2px;text-transform:uppercase;opacity:0;transition:opacity .3s, transform .3s;transform:scale(1.15);text-shadow:0 0 4px #000,0 3px 0 #000}
 .h3d-banner.aan{opacity:1;transform:scale(1)}
 .h3d-banner small{display:block;font-family:'Oswald',sans-serif;font-size:.36em;letter-spacing:1px;text-transform:none;color:#fff;margin-top:6px}
@@ -103,7 +112,8 @@ const hudHtml = `
 <div class="h3d h3d-energie" id="h3dEnergie"><span>⚡</span><div class="e-balk"><i id="h3dEBalk"></i></div></div>
 <div class="h3d h3d-wijk" id="h3dWijk"></div>
 <div class="h3d h3d-snel" id="h3dSnel">0 <small>KM/U</small></div>
-<canvas class="h3d h3d-kaart" id="h3dKaart" width="320" height="320"></canvas>
+<canvas class="h3d h3d-kaart" id="h3dKaart" width="320" height="320" title="Klik voor de grote kaart (K)"></canvas>
+<div class="h3d h3d-nav" id="h3dNav"><span class="pijl" id="h3dNavPijl">⬆</span><span class="wat" id="h3dNavWat"></span></div>
 <div class="h3d h3d-samen" id="h3dSamen" style="display:none"></div>
 <div class="h3d h3d-banner" id="h3dBanner"></div>
 <div class="h3d h3d-toast" id="h3dToast"></div>
@@ -115,6 +125,7 @@ const hudHtml = `
   <button type="button" id="h3dCam" title="Andere camera (C)">🎥</button>
   <button type="button" id="h3dToeter" title="Toeter (H)">📯</button>
   <button type="button" id="h3dTank" title="Opladen: maak een vraag (E)">⚡</button>
+  <button type="button" id="h3dKaartKnop" title="Grote kaart (K)">🗺️</button>
   <button type="button" id="h3dKlas" title="Wie rijdt er mee? (Tab)">👥</button>
   <button type="button" id="h3dKwal" title="Beeldkwaliteit (Q)" class="k-txt">HOOG</button>
   <button type="button" id="h3dScherm" title="Volledig scherm (F)">⛶</button>
@@ -666,16 +677,60 @@ function maakAuto(kleur, soort, type) {
 
 /* ---------------- wegennet voor GPS ---------------- */
 const dichtsteLijn = v => LIJNEN.reduce((a, b) => Math.abs(b - v) < Math.abs(a - v) ? b : a);
-function pad(van, naar) {
-  const k = (a, b) => a + "," + b, sx = dichtsteLijn(van.x), sz = dichtsteLijn(van.z), tx = dichtsteLijn(naar.x), tz = dichtsteLijn(naar.z);
-  const vorig = new Map([[k(sx, sz), null]]), rij = [[sx, sz]];
-  while (rij.length) {
-    const [x, z] = rij.shift(); if (x === tx && z === tz) break;
-    [[SP, 0], [-SP, 0], [0, SP], [0, -SP]].forEach(([dx, dz]) => { const nx = x + dx, nz = z + dz; if (Math.abs(nx) > 280 || Math.abs(nz) > 280 || vorig.has(k(nx, nz))) return; vorig.set(k(nx, nz), [x, z]); rij.push([nx, nz]); });
-  }
-  const uit = []; let c = [tx, tz]; while (c) { uit.unshift({ x: c[0], z: c[1] }); c = vorig.get(k(c[0], c[1])); }
-  uit.push({ x: naar.x, z: naar.z });
-  if (uit.length > 2 && Math.hypot(uit[1].x - van.x, uit[1].z - van.z) < Math.hypot(uit[1].x - uit[0].x, uit[1].z - uit[0].z)) uit.shift();
+/* Kruispunten aan beide kanten van het stuk weg waar een punt op ligt */
+function kruispuntenBij(p) {
+  const lx = dichtsteLijn(p.x), lz = dichtsteLijn(p.z), opX = Math.abs(p.x - lx) < 10, opZ = Math.abs(p.z - lz) < 10;
+  const lijnOnder = v => LIJNEN.filter(l => l <= v).pop(), lijnBoven = v => LIJNEN.find(l => l >= v);
+  let uit;
+  const ox = Math.abs(p.x - lx), oz = Math.abs(p.z - lz);
+  if ((opX && opZ && ox < 6 && oz < 6) || (!opX && !opZ)) uit = [[lx, lz]];      // midden op een kruispunt
+  else if (opX && (!opZ || ox < oz)) uit = [[lx, lijnOnder(p.z)], [lx, lijnBoven(p.z)]];   // op een weg langs z
+  else uit = [[lijnOnder(p.x), lz], [lijnBoven(p.x), lz]];                     // op een weg langs x
+  uit = uit.filter(([x, z]) => x != null && z != null).map(([x, z]) => [klem(x, -280, 280), klem(z, -280, 280)]);
+  if (uit.length === 2 && uit[0][0] === uit[1][0] && uit[0][1] === uit[1][1]) uit.pop();
+  return uit;
+}
+/* Kortste route over de wegen.
+   Met een rijrichting (h): nooit keren op een kruispunt (dat gaf rondjes). De GPS kiest tussen
+   doorrijden (eventueel een blok om) of meteen omkeren; omkeren kost 90 m extra. */
+function pad(van, naar, h) {
+  const key = (x, z) => x + "," + z, afst = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1]);
+  const buren = (x, z) => [[SP, 0], [-SP, 0], [0, SP], [0, -SP]].map(([a, b]) => [x + a, z + b]).filter(([a, b]) => Math.abs(a) <= 280 && Math.abs(b) <= 280);
+  const V = [van.x, van.z], T = [naar.x, naar.z], startK = kruispuntenBij(van), doelK = kruispuntenBij(naar);
+  const fx = h == null ? 0 : Math.sin(h), fz = h == null ? 0 : Math.cos(h);
+  const voor = q => h == null || (q[0] - van.x) * fx + (q[1] - van.z) * fz >= -3;
+  const zelfde = startK.length === 2 && doelK.length === 2 && startK.every(a => doelK.some(b => a[0] === b[0] && a[1] === b[1]));
+  let beste = { kost: Infinity, punten: [] };
+  const opties = startK.length === 1 ? [{ S: startK[0], O: null }] : [{ S: startK[0], O: startK[1] }, { S: startK[1], O: startK[0] }];
+  opties.forEach(({ S, O }) => {
+    const straf = h != null && !voor(S) ? 90 : 0, ban = h != null && O ? key(...O) : null;
+    // bestemming op hetzelfde stuk weg, in de richting van S: rechtstreeks
+    if (zelfde && (T[0] - V[0]) * (S[0] - V[0]) + (T[1] - V[1]) * (S[1] - V[1]) > 0) {
+      const k = afst(V, T) + straf; if (k < beste.kost) beste = { kost: k, punten: [] };
+    }
+    // Dijkstra vanaf S (81 kruispunten)
+    const D = new Map([[key(...S), afst(V, S) + straf]]), vorig = new Map(), klaar = new Set();
+    for (;;) {
+      let u = null, ud = Infinity; D.forEach((d, k) => { if (!klaar.has(k) && d < ud) { ud = d; u = k; } });
+      if (!u) break; klaar.add(u);
+      const [x, z] = u.split(",").map(Number);
+      buren(x, z).forEach(([nx, nz]) => {
+        const k = key(nx, nz); if (u === key(...S) && k === ban) return;         // niet terug over je eigen stuk weg
+        if (!D.has(k) || D.get(k) > ud + SP) { D.set(k, ud + SP); vorig.set(k, u); }
+      });
+    }
+    doelK.forEach(E => {
+      const kE = key(...E); if (!D.has(kE)) return;
+      // vanaf S terug over je eigen stuk weg naar een doel achter je = keren: niet toegestaan
+      if (zelfde && h != null && kE === key(...S) && (T[0] - V[0]) * (S[0] - V[0]) + (T[1] - V[1]) * (S[1] - V[1]) <= 0) return;
+      const k = D.get(kE) + afst(E, T);
+      if (k < beste.kost) { const pts = []; let c = kE; while (c) { const [x, z] = c.split(",").map(Number); pts.unshift({ x, z }); c = vorig.get(c); } beste = { kost: k, punten: pts }; }
+    });
+  });
+  const uit = beste.punten.slice();
+  // sta je al midden op het eerste kruispunt (en ligt het achter je)? Dan meteen naar het volgende punt
+  if (h != null && uit.length > 1 && Math.hypot(uit[0].x - van.x, uit[0].z - van.z) < 14 && !voor([uit[0].x, uit[0].z]) && voor([uit[1].x, uit[1].z])) uit.shift();
+  if (!uit.length || Math.hypot(uit[uit.length - 1].x - naar.x, uit[uit.length - 1].z - naar.z) > 0.5) uit.push({ x: naar.x, z: naar.z });
   return uit;
 }
 
@@ -827,21 +882,31 @@ function verbruik(afstand, energie) {
 function updateSpeler(dt) {
   const S = window.Spel && Spel.staat(), sport = S && S.game.gekocht.includes("sport");
   const energie = window.Spel && Spel.energie ? Spel.energie() : 100;
-  const max = energie <= 0 ? 3 : sport ? 40 : 30, gas = keys.up ? 1 : 0, rem = keys.down ? 1 : 0, handrem = keys.rem;
+  const max = energie <= 0 ? 3 : sport ? 32 : 24, gas = keys.up ? 1 : 0, rem = keys.down ? 1 : 0, handrem = keys.rem;
   let stuur = (keys.left ? 1 : 0) - (keys.right ? 1 : 0);
   if (gas || rem || stuur || handrem) autopiloot = false;
   let gasWaarde = gas;
-  if (route.length && Math.hypot(route[0].x - speler.x, route[0].z - speler.z) < (route.length > 1 ? 7 : 3.5)) {
-    route.shift(); if (!route.length) { if (autopiloot) speler.v *= 0.3; autopiloot = false; routeDoel = null; }
+  // routepunt gehaald? Ook als je er net langs bent gereden (ruime bocht): nooit terugsturen naar een gemist punt
+  if (route.length) {
+    const p0 = route[0], d0 = Math.hypot(p0.x - speler.x, p0.z - speler.z), achter = (p0.x - speler.x) * Math.sin(speler.h) + (p0.z - speler.z) * Math.cos(speler.h) < 0;
+    if (d0 < (route.length > 1 ? 9 : 3.5) || (route.length > 1 && achter && d0 < 22 && Math.abs(speler.v) > 2)) {
+      route.shift(); routeTijd = Math.min(routeTijd, 0.25);
+      if (!route.length) { if (autopiloot) speler.v *= 0.3; autopiloot = false; routeDoel = null; }
+    }
   }
   routeTijd -= dt;
-  if (routeDoel && !autopiloot && routeTijd <= 0) { route = pad(speler, routeDoel); routeTijd = 1.5; }
+  if (routeDoel && !autopiloot && routeTijd <= 0) { route = pad(speler, routeDoel, Math.abs(speler.v) > 2 ? speler.h : null); routeTijd = 0.6; }
   if (autopiloot && route.length) {
     const w = route[0], dx = w.x - speler.x, dz = w.z - speler.z, d = Math.hypot(dx, dz);
     const diff = hoekVerschil(Math.atan2(dx, dz), speler.h);
     stuur = klem(diff * 2.5, -1, 1);
-    const doelV = Math.abs(diff) > 0.7 ? 7 : route.length > 1 ? Math.min(max * 0.75, 8 + d * 0.6) : Math.min(16, d * 0.9);
-    gasWaarde = speler.v < doelV ? 1 : 0; if (speler.v > doelV + 3) speler.v -= 30 * dt;
+    // niet om het punt heen cirkelen: te dichtbij voor de bocht? Dan eerst flink afremmen
+    const straal = Math.max(2, Math.abs(speler.v)) / 1.3, binnenBocht = d < straal * 1.6 && Math.abs(diff) > 0.5;
+    let doelV = Math.abs(diff) > 0.7 ? 6 : route.length > 1 ? Math.min(max * 0.75, 8 + d * 0.5) : Math.min(14, d * 0.9);
+    if (binnenBocht) doelV = 3;
+    gasWaarde = speler.v < doelV ? 1 : 0; if (speler.v > doelV + 2) speler.v -= 34 * dt;
+    speler.cirkel = binnenBocht ? (speler.cirkel || 0) + dt : 0;
+    if (speler.cirkel > 3) { speler.cirkel = 0; if (route.length > 1) route.shift(); else { route = []; autopiloot = false; } }
   }
   if (gasWaarde) speler.v += (speler.v < 0 ? 40 : 22) * dt;
   if (rem) speler.v -= (speler.v > 0 ? 38 : 16) * dt;
@@ -850,8 +915,14 @@ function updateSpeler(dt) {
   speler.v = klem(speler.v, -12, max);
   if (Math.abs(speler.v) < 0.05 && !gasWaarde && !rem) speler.v = 0;
   speler.rem = (rem && speler.v > 0) || handrem ? 1 : 0;
-  speler.stuur += (stuur - speler.stuur) * Math.min(1, dt * 10);
-  speler.h += speler.stuur * 2.1 * klem(speler.v / 9, -1, 1) * (handrem ? 1.6 : 1) * dt;
+  speler.stuur += (stuur - speler.stuur) * Math.min(1, dt * (stuur ? 6 : 12));
+  // draaien gaat minder snel naarmate je harder rijdt (geen rondjes meer)
+  speler.h += speler.stuur * 1.9 * klem(speler.v / 6, -1, 1) / (1 + Math.abs(speler.v) / 22) * (handrem ? 1.7 : 1) * dt;
+  // rijstrookhulp: laat je het stuur los, dan trekt de auto zichzelf recht langs de weg
+  if (!stuur && !autopiloot && !handrem && Math.abs(speler.v) > 3) {
+    const recht = Math.round(speler.h / (Math.PI / 2)) * (Math.PI / 2), af = hoekVerschil(recht, speler.h);
+    if (Math.abs(af) < 0.45) speler.h += af * Math.min(1, dt * 3);
+  }
   const fx = Math.sin(speler.h), fz = Math.cos(speler.h), grip = handrem ? 1.4 : 7;
   speler.vx += (fx * speler.v - speler.vx) * Math.min(1, grip * dt);
   speler.vz += (fz * speler.v - speler.vz) * Math.min(1, grip * dt);
@@ -902,7 +973,7 @@ function updatePolitie(dt) {
   let dichtbij = 999;
   politie.forEach(c => {
     const d = Math.hypot(speler.x - c.x, speler.z - c.z); dichtbij = Math.min(dichtbij, d);
-    c.padTijd -= dt; if (c.padTijd <= 0) { c.pad = d > 30 ? pad(c, speler) : []; c.padTijd = 0.8; }
+    c.padTijd -= dt; if (c.padTijd <= 0) { c.pad = d > 30 ? pad(c, speler, c.h) : []; c.padTijd = 0.8; }
     let doel = c.pad[0] || speler; if (c.pad.length && Math.hypot(doel.x - c.x, doel.z - c.z) < 6) { c.pad.shift(); doel = c.pad[0] || speler; }
     const diff = hoekVerschil(Math.atan2(doel.x - c.x, doel.z - c.z), c.h);
     c.h += klem(diff * 3, -2.4, 2.4) * dt;
@@ -946,12 +1017,12 @@ function zetWinkelborden() {
     if (o.naam !== naam) { o.naam = naam; o.bord.material.map.dispose(); o.bord.material.map = maakTekst(naam, "#111", "#ffffff"); o.bord.material.needsUpdate = true; }
   });
 }
-function zetRoute(doel, auto) { routeDoel = doel ? { x: doel.x, z: doel.z } : null; route = doel ? pad(speler, doel) : []; autopiloot = !!(doel && auto); routeTijd = 1.5; }
+function zetRoute(doel, auto, naam) { routeDoel = doel ? { x: doel.x, z: doel.z, naam: naam || doel.naam || "" } : null; route = doel ? pad(speler, doel, Math.abs(speler.v) > 2 ? speler.h : null) : []; autopiloot = !!(doel && auto); routeTijd = 1.5; }
 function naarVolgende() {
   const m = huidigeMissie(); if (!m) return;
   const bz = Spel.bezocht(m);
   const open = winkelObj.filter(o => o.wijk === m.wijk && !bz[o.i]).sort((a, b) => Math.hypot(a.lot.x - speler.x, a.lot.z - speler.z) - Math.hypot(b.lot.x - speler.x, b.lot.z - speler.z));
-  zetRoute(open.length ? open[0].lot : null, false);
+  zetRoute(open.length ? open[0].lot : null, false, open.length ? Spel.winkels(m)[open[0].i].n + " (P" + (open[0].i + 1) + ")" : "");
   plaatsCheckpoint();
 }
 /* ---------------- ⚡-checkpoint op de weg: halverwege de route naar de volgende winkel ---------------- */
@@ -1030,7 +1101,11 @@ function tekenMinikaart() {
   mg.save(); mg.clearRect(0, 0, W, W); mg.fillStyle = "#3b6f8f"; mg.fillRect(0, 0, W, W);
   mg.translate(cx, cy); mg.rotate(Math.PI + speler.h); mg.scale(zoom, zoom); mg.translate(-speler.x, -speler.z);
   mg.drawImage(grondKaart, -HALF, -HALF, 2 * HALF, 2 * HALF);
-  if (route.length) { mg.strokeStyle = "#A35EC9"; mg.lineWidth = 3.2 / zoom * 1.8; mg.lineJoin = "round"; mg.beginPath(); mg.moveTo(speler.x, speler.z); route.forEach(p => mg.lineTo(p.x, p.z)); mg.stroke(); }
+  if (route.length) {
+    mg.lineJoin = mg.lineCap = "round"; mg.beginPath(); mg.moveTo(speler.x, speler.z); route.forEach(p => mg.lineTo(p.x, p.z));
+    mg.strokeStyle = "#000"; mg.lineWidth = 9 / zoom; mg.stroke(); mg.strokeStyle = "#C27BEA"; mg.lineWidth = 6 / zoom; mg.stroke();
+  }
+  if (routeDoel) { const r = (9 + Math.sin(tijd * 5) * 2.5) / zoom * 2; mg.strokeStyle = "#fff"; mg.lineWidth = 2.5 / zoom; mg.beginPath(); mg.arc(routeDoel.x, routeDoel.z, r, 0, 7); mg.stroke(); }
   const stip = (x, z, kleur, r, tekst, rand = "#000") => {
     mg.fillStyle = kleur; mg.beginPath(); mg.arc(x, z, r / zoom * 2, 0, 7); mg.fill(); mg.strokeStyle = rand; mg.lineWidth = 1.2 / zoom * 2; mg.stroke();
     if (tekst) { mg.save(); mg.translate(x, z); mg.rotate(-(Math.PI + speler.h)); mg.fillStyle = "#000"; mg.font = `700 ${9 / zoom * 2}px Oswald, "Arial Narrow"`; mg.textAlign = "center"; mg.textBaseline = "middle"; mg.fillText(tekst, 0, 0.5); mg.restore(); }
@@ -1045,7 +1120,83 @@ function tekenMinikaart() {
   mg.restore();
   mg.fillStyle = "#fff"; mg.strokeStyle = "#000"; mg.lineWidth = 2;
   mg.beginPath(); mg.moveTo(cx, cy - 11); mg.lineTo(cx + 8, cy + 9); mg.lineTo(cx, cy + 4); mg.lineTo(cx - 8, cy + 9); mg.closePath(); mg.fill(); mg.stroke();
+  // ligt de bestemming buiten de minikaart? Dan een paarse pijl aan de rand
+  if (routeDoel) {
+    const a = Math.PI + speler.h, dx = (routeDoel.x - speler.x) * zoom, dz = (routeDoel.z - speler.z) * zoom;
+    const X = dx * Math.cos(a) - dz * Math.sin(a), Y = dx * Math.sin(a) + dz * Math.cos(a);
+    if (Math.abs(cx + X - W / 2) > W / 2 - 14 || Math.abs(cy + Y - W / 2) > W / 2 - 14) {
+      const hoek = Math.atan2(Y, X), m = 22, sx = klem(cx + X, m, W - m), sy = klem(cy + Y, m, W - m);
+      mg.save(); mg.translate(sx, sy); mg.rotate(hoek); mg.fillStyle = "#C27BEA"; mg.strokeStyle = "#000"; mg.lineWidth = 3;
+      mg.beginPath(); mg.moveTo(16, 0); mg.lineTo(-10, -12); mg.lineTo(-4, 0); mg.lineTo(-10, 12); mg.closePath(); mg.stroke(); mg.fill(); mg.restore();
+    }
+  }
 }
+/* ---------------- navigatie: "Over 40 m linksaf" ---------------- */
+const PIJL = { links: "↰", rechts: "↱", rechtdoor: "⬆", om: "↶", doel: "🏁" };
+function navInstructie() {
+  if (!routeDoel || !route.length) return null;
+  const fx = Math.sin(speler.h), fz = Math.cos(speler.h), p0 = route[0], d0 = Math.hypot(p0.x - speler.x, p0.z - speler.z);
+  if (d0 > 12 && ((p0.x - speler.x) * fx + (p0.z - speler.z) * fz) / d0 < -0.35 && Math.abs(speler.v) > 1) return { soort: "om", tekst: "Keer om", waar: "Draai je auto om" };
+  let afstand = d0;
+  for (let i = 0; i < route.length - 1; i++) {
+    const a = route[i], vorig = i === 0 ? speler : route[i - 1], b = route[i + 1];
+    const inH = Math.atan2(a.x - vorig.x, a.z - vorig.z), uitH = Math.atan2(b.x - a.x, b.z - a.z), draai = hoekVerschil(uitH, inH);
+    if (i === 0 && d0 < 4) { afstand += Math.hypot(b.x - a.x, b.z - a.z); continue; }
+    if (Math.abs(draai) > 0.6) return { soort: draai > 0 ? "links" : "rechts", tekst: (afstand < 15 ? "Nu " : `Over ${Math.round(afstand / 5) * 5} m `) + (draai > 0 ? "linksaf" : "rechtsaf"), afstand };
+    afstand += Math.hypot(b.x - a.x, b.z - a.z);
+  }
+  return { soort: "doel", tekst: afstand < 15 ? "Je bent er bijna!" : `Rechtdoor, nog ${Math.round(afstand / 5) * 5} m`, afstand };
+}
+function updateNav() {
+  const e = H("h3dNav"), n = navInstructie();
+  if (!n) { e.classList.remove("aan"); return; }
+  e.classList.add("aan"); e.classList.toggle("om", n.soort === "om");
+  H("h3dNavPijl").textContent = n.soort === "doel" && n.afstand > 15 ? PIJL.rechtdoor : PIJL[n.soort];
+  H("h3dNavWat").innerHTML = `${n.tekst}<span class="waar">naar ${routeDoel.naam || "je bestemming"}</span>`;
+}
+/* ---------------- grote kaart van de hele stad ---------------- */
+const kaartModal = document.createElement("div");
+kaartModal.className = "modal-bg"; kaartModal.id = "modalStadkaart";
+kaartModal.innerHTML = `<div class="modal"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+  <strong style="font-family:'Anton',sans-serif;font-weight:400;letter-spacing:1px;font-size:1.2rem;color:#F0C000">🗺️ KAART VAN GEMINI CITY</strong>
+  <button class="btn-sec" style="padding:5px 10px" onclick="sluitModal('modalStadkaart')">✕</button></div>
+  <canvas id="grootKaart" width="640" height="640"></canvas>
+  <div class="kaart-leg"><span>▲ = jij</span><span><i style="background:#C27BEA"></i>route</span><span><i style="background:#F0C000"></i>P1</span><span><i style="background:#3FA9F5"></i>P2 · ⚡ checkpoint</span><span><i style="background:#6FCF4B"></i>P3 · € Spuit &amp; Wis</span><span>Klik op de kaart om er een route heen te maken.</span></div></div>`;
+document.body.appendChild(kaartModal);
+kaartModal.addEventListener("click", e => { if (e.target === kaartModal) sluitModal("modalStadkaart"); });
+function openStadkaart() { if (!grondKaart) return; tekenStadkaart(); openModal("modalStadkaart"); }
+function tekenStadkaart() {
+  const c = H("grootKaart"), g = c.getContext("2d"), W = c.width, s = W / (2 * HALF + 40), px = v => (v + HALF + 20) * s;
+  g.fillStyle = "#3b6f8f"; g.fillRect(0, 0, W, W);
+  g.drawImage(grondKaart, px(-HALF), px(-HALF), 2 * HALF * s, 2 * HALF * s);
+  g.font = "600 15px Oswald, 'Arial Narrow'"; g.textAlign = "center"; g.fillStyle = "rgba(255,255,255,.55)";
+  KWADRANT.forEach(([a, b], w) => g.fillText(THEMA[w].naam.toUpperCase(), px(a * 140), px(b * 140 + (b < 0 ? -32 : 32))));
+  if (route.length) {
+    g.lineJoin = g.lineCap = "round"; g.beginPath(); g.moveTo(px(speler.x), px(speler.z)); route.forEach(p => g.lineTo(px(p.x), px(p.z)));
+    g.strokeStyle = "#000"; g.lineWidth = 9; g.stroke(); g.strokeStyle = "#C27BEA"; g.lineWidth = 6; g.stroke();
+  }
+  const stip = (x, z, kleur, tekst, r = 11) => { g.fillStyle = kleur; g.beginPath(); g.arc(px(x), px(z), r, 0, 7); g.fill(); g.strokeStyle = "#000"; g.lineWidth = 2; g.stroke(); if (tekst) { g.fillStyle = "#000"; g.font = "700 12px Oswald, 'Arial Narrow'"; g.textBaseline = "middle"; g.fillText(tekst, px(x), px(z) + 1); } };
+  const m = huidigeMissie();
+  if (m) { const bz = Spel.bezocht(m); winkelObj.filter(o => o.wijk === m.wijk).forEach(o => stip(o.lot.x, o.lot.z, bz[o.i] ? "#777" : hexCss(KLEUR_P[o.i]), bz[o.i] ? "✓" : "P" + (o.i + 1))); }
+  stip(GARAGE.x, GARAGE.z, "#6FCF4B", "€"); stip(BUREAU.x, BUREAU.z, "#2a6bff", "P", 9);
+  if (cp) stip(cp.x, cp.z, "#3FA9F5", "⚡");
+  if (routeDoel) { g.strokeStyle = "#fff"; g.lineWidth = 3; g.beginPath(); g.arc(px(routeDoel.x), px(routeDoel.z), 17, 0, 7); g.stroke(); }
+  Samen.peers.forEach(p => { if (p.auto) stip(p.rx, p.rz, "#fff", (p.info.n || "?")[0], 8); });
+  politie.forEach(c2 => stip(c2.x, c2.z, "#e2342a", null, 6));
+  g.save(); g.translate(px(speler.x), px(speler.z)); g.rotate(-speler.h + Math.PI);
+  g.fillStyle = "#fff"; g.strokeStyle = "#000"; g.lineWidth = 2.5; g.beginPath(); g.moveTo(0, -14); g.lineTo(10, 11); g.lineTo(0, 5); g.lineTo(-10, 11); g.closePath(); g.fill(); g.stroke(); g.restore();
+  g.fillStyle = "#fff"; g.font = "700 13px Oswald, 'Arial Narrow'"; g.textBaseline = "alphabetic"; g.fillText("JIJ", px(speler.x), px(speler.z) - 18);
+}
+H("grootKaart").addEventListener("pointerdown", e => {
+  const c = H("grootKaart"), b = c.getBoundingClientRect(), s = c.width / (2 * HALF + 40);
+  const x = (e.clientX - b.left) / b.width * c.width / s - HALF - 20, z = (e.clientY - b.top) / b.height * c.height / s - HALF - 20;
+  const m = huidigeMissie(); let doel = { x: klem(x, -280, 280), z: klem(z, -280, 280) }, naam = "het punt op de kaart";
+  if (m) { const o = winkelObj.find(o => o.wijk === m.wijk && Math.hypot(o.lot.x - x, o.lot.z - z) < 22); if (o) { doel = o.lot; naam = Spel.winkels(m)[o.i].n; } }
+  if (Math.hypot(GARAGE.x - x, GARAGE.z - z) < 18) { doel = GARAGE; naam = "Spuit & Wis"; }
+  const lx = dichtsteLijn(doel.x), lz = dichtsteLijn(doel.z);
+  if (Math.abs(doel.x - lx) > 8 && Math.abs(doel.z - lz) > 8) doel = Math.abs(doel.x - lx) < Math.abs(doel.z - lz) ? { x: lx, z: doel.z } : { x: doel.x, z: lz };
+  zetRoute(doel, false, naam); tekenStadkaart(); toast("📍 Route naar " + naam + ". Volg de paarse lijn.", 2200);
+});
 function updateHud() {
   const S = window.Spel && Spel.staat();
   H("h3dSnel").innerHTML = `${Math.round(Math.abs(speler.v) * 3.6)} <small>KM/U</small>`;
@@ -1260,7 +1411,7 @@ function tekenBord() {
    ============================================================= */
 const TOETS = { ArrowUp: "up", w: "up", W: "up", ArrowDown: "down", s: "down", S: "down", ArrowLeft: "left", a: "left", A: "left", ArrowRight: "right", d: "right", D: "right", " ": "rem" };
 const KNOP = { ArrowUp: "up", ArrowDown: "down", ArrowLeft: "left", ArrowRight: "right" };
-function typt() { const a = document.activeElement; return a && (a.tagName === "INPUT" || a.tagName === "TEXTAREA" || a.isContentEditable); }
+function typt() { const a = document.activeElement; return !!a && (a.tagName === "INPUT" || a.tagName === "TEXTAREA" || a.isContentEditable) && a.offsetParent !== null; }
 function inSpel() { const s = document.getElementById("schermSpel"); return s && !s.classList.contains("hidden"); }
 addEventListener("keydown", e => {
   if (typt() || !inSpel() || document.querySelector(".modal-bg.open")) return;
@@ -1269,6 +1420,7 @@ addEventListener("keydown", e => {
   if (e.key === "Tab") { e.preventDefault(); wisselBord(); return; }
   if (e.key === "e" || e.key === "E") { keys = {}; if (window.Spel && Spel.tanken) Spel.tanken(false); return; }
   const k = e.key.toLowerCase();
+  if (k === "k") { keys = {}; openStadkaart(); return; }
   if (k === "c") wisselCamera(); else if (k === "h") toeter(); else if (k === "m") wisselGeluid(); else if (k === "r") wisselRadio(); else if (k === "f") volledig(); else if (k === "q") zetKwaliteit(!HOOG);
 });
 addEventListener("keyup", e => { if (TOETS[e.key]) keys[TOETS[e.key]] = false; });
@@ -1281,7 +1433,7 @@ function wisselRadio() { Geluid.init(); Geluid.radioZet(!Geluid.radio); H("h3dRa
 function wisselBord() { const e = H("h3dBord"); e.style.display = e.style.display === "block" ? "none" : "block"; tekenBord(); }
 function volledig() { if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); else if (box.requestFullscreen) box.requestFullscreen().catch(() => {}); }
 H("h3dCam").onclick = wisselCamera; H("h3dGeluid").onclick = wisselGeluid; H("h3dRadio").onclick = wisselRadio;
-H("h3dToeter").onclick = toeter; H("h3dTank").onclick = () => { keys = {}; if (window.Spel && Spel.tanken) Spel.tanken(false); }; H("h3dScherm").onclick = volledig; H("h3dKlas").onclick = wisselBord; H("h3dKwal").onclick = () => zetKwaliteit(!HOOG);
+H("h3dToeter").onclick = toeter; H("h3dKaartKnop").onclick = () => { keys = {}; openStadkaart(); }; H("h3dKaart").onclick = () => { keys = {}; openStadkaart(); }; H("h3dTank").onclick = () => { keys = {}; if (window.Spel && Spel.tanken) Spel.tanken(false); }; H("h3dScherm").onclick = volledig; H("h3dKlas").onclick = wisselBord; H("h3dKwal").onclick = () => zetKwaliteit(!HOOG);
 H("h3dGeluid").textContent = Geluid.aan ? "🔊" : "🔇"; H("h3dKwal").textContent = HOOG ? "HOOG" : "LAAG";
 const ray = new THREE.Raycaster(), muis = new THREE.Vector2(), vloer = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
 cv.addEventListener("pointerdown", e => {
@@ -1290,11 +1442,12 @@ cv.addEventListener("pointerdown", e => {
   const b = cv.getBoundingClientRect(); muis.set((e.clientX - b.left) / b.width * 2 - 1, -((e.clientY - b.top) / b.height) * 2 + 1);
   ray.setFromCamera(muis, camera); const p = new THREE.Vector3(); if (!ray.ray.intersectPlane(vloer, p)) return;
   const m = huidigeMissie(); let doel = { x: klem(p.x, -280, 280), z: klem(p.z, -280, 280) };
-  if (m) { const o = winkelObj.find(o => o.wijk === m.wijk && Math.hypot(o.lot.x - p.x, o.lot.z - p.z) < 26); if (o) doel = o.lot; }
-  if (Math.hypot(GARAGE.x - p.x, GARAGE.z - p.z) < 20) doel = GARAGE;
+  let naam = "het punt dat je aantikte";
+  if (m) { const o = winkelObj.find(o => o.wijk === m.wijk && Math.hypot(o.lot.x - p.x, o.lot.z - p.z) < 26); if (o) { doel = o.lot; naam = Spel.winkels(m)[o.i].n + " (P" + (o.i + 1) + ")"; } }
+  if (Math.hypot(GARAGE.x - p.x, GARAGE.z - p.z) < 20) { doel = GARAGE; naam = "Spuit & Wis"; }
   const lx = dichtsteLijn(doel.x), lz = dichtsteLijn(doel.z);
   if (Math.abs(doel.x - lx) > 8 && Math.abs(doel.z - lz) > 8) doel = Math.abs(doel.x - lx) < Math.abs(doel.z - lz) ? { x: lx, z: doel.z } : { x: doel.x, z: lz };
-  zetRoute(doel, true); toast("📍 GPS: de auto rijdt erheen. Stuur zelf om over te nemen.", 1800);
+  zetRoute(doel, true, naam); toast("📍 GPS: de auto rijdt erheen. Stuur zelf om over te nemen.", 1800);
 });
 
 /* =============================================================
@@ -1320,7 +1473,7 @@ function lus(nu) {
   }
   updateSamen(dt);
   updateThema(dt); updateCamera(dt);
-  if (++frame % 3 === 0) { updateHud(); const en = window.Spel && Spel.energie ? Spel.energie() : 100; H("h3dEBalk").style.width = en + "%"; H("h3dEnergie").classList.toggle("laag", en < 20); }
+  if (++frame % 3 === 0) { updateHud(); updateNav(); const en = window.Spel && Spel.energie ? Spel.energie() : 100; H("h3dEBalk").style.width = en + "%"; H("h3dEnergie").classList.toggle("laag", en < 20); }
   Geluid.update(pauze ? 0 : speler.v, gas, sirene, pauze ? 0 : drift * Math.min(1, Math.abs(speler.v) / 10), !pauze);
   renderer.render(scene, camera);
 }
@@ -1394,7 +1547,7 @@ window.Stad = {
     const m = huidigeMissie(); if (!m) return;
     if (!THREE_OK) { if (Spel.tanken) Spel.tanken("winkel", { naam: Spel.winkels(m)[i].n, klaar: () => Spel.bezoek(i) }); else Spel.bezoek(i); return; }
     const o = winkelObj.find(o => o.wijk === m.wijk && o.i === i); if (!o) return;
-    zetRoute(o.lot, true); toast("📍 GPS: de auto rijdt naar " + Spel.winkels(m)[i].n, 1800);
+    zetRoute(o.lot, true, Spel.winkels(m)[i].n + " (P" + (i + 1) + ")"); toast("📍 GPS: de auto rijdt naar " + Spel.winkels(m)[i].n, 1800);
   },
   alarm(aantal) {
     wanted = aantal; Geluid.alarm(); Samen.zend(mijnInfoVeilig());
@@ -1409,6 +1562,6 @@ window.Stad = {
   loslaten() { keys = {}; },
   energieBijgewerkt(n) { Geluid.pling(); banner("+" + n + "% energie", "", "#3FA9F5", 1600); leegGemeld = false; },
   get werkt() { return !!THREE_OK; },
-  get info() { return { checkpoint: cp ? { x: cp.x, z: cp.z } : null, politie: politie.length, verkeer: verkeer.length, mensen: mensen.length, x: speler.x, z: speler.z, v: speler.v, wanted, route: route.length, auto: autopiloot, hoog: HOOG, samen: Samen.aan, klasgenoten: [...Samen.peers.values()].filter(p => p.status === "open").map(p => p.info.n), status: Samen.status, calls: renderer ? renderer.info.render.calls : 0 }; }
+  get info() { return { nav: (navInstructie() || {}).tekst || "", routePunten: route.map(p => [Math.round(p.x), Math.round(p.z)]), h: speler.h, checkpoint: cp ? { x: cp.x, z: cp.z } : null, politie: politie.length, verkeer: verkeer.length, mensen: mensen.length, x: speler.x, z: speler.z, v: speler.v, wanted, route: route.length, auto: autopiloot, hoog: HOOG, samen: Samen.aan, klasgenoten: [...Samen.peers.values()].filter(p => p.status === "open").map(p => p.info.n), status: Samen.status, calls: renderer ? renderer.info.render.calls : 0 }; }
 };
 })();
