@@ -831,7 +831,7 @@ function updateMuntjes(dt) {
   muntjes.forEach(m => {
     if (m.weg > 0) { m.weg -= dt; if (m.weg <= 0) { const p = plekOpWeg(); m.mesh.position.set(p.x, 1.4, p.z); m.mesh.visible = true; } return; }
     m.mesh.rotation.y += dt * 3; m.mesh.position.y = 1.4 + Math.sin(tijd * 3 + m.mesh.position.x) * 0.2;
-    if (Math.hypot(speler.x - m.mesh.position.x, speler.z - m.mesh.position.z) < 3) { m.mesh.visible = false; m.weg = 45; Geluid.munt(); if (window.Spel) Spel.munt(1); }
+    if (Math.hypot(speler.x - m.mesh.position.x, speler.z - m.mesh.position.z) < 3) { m.mesh.visible = false; m.weg = 20; Geluid.munt(); if (window.Spel) Spel.munt(1); }
   });
 }
 let spoorI = 0;
@@ -1526,7 +1526,7 @@ function bouw() {
   const pg = new THREE.ConeGeometry(0.55, 1.5, 3); pg.rotateX(Math.PI / 2);
   pijl = new THREE.Mesh(pg, new THREE.MeshBasicMaterial({ color: 0xA35EC9 })); scene.add(pijl);
   maakCheckpoint();
-  maakVerkeer(24); maakMensen(70); maakMuntjes(24); maakEffecten();
+  maakVerkeer(24); maakMensen(70); maakMuntjes(60); maakEffecten();
   maakOmgeving();
   zetKwaliteit(HOOG, true);
   grootte();
