@@ -76,7 +76,7 @@ canvas#stadCanvas{aspect-ratio:4/3!important;cursor:pointer}
 .h3d-snel{right:12px;bottom:12px;font-family:'Anton','Oswald',sans-serif;font-size:clamp(17px,3vw,26px)}
 .h3d-snel small{font-family:'Oswald',sans-serif;font-size:.55em;opacity:.85}
 .h3d-kaart{left:10px;bottom:10px;width:clamp(120px,28%,200px);aspect-ratio:1;border-radius:6px;border:3px solid rgba(0,0,0,.85);box-shadow:0 4px 14px rgba(0,0,0,.6);background:#222;pointer-events:auto;cursor:zoom-in}
-.h3d-nav{top:10px;left:50%;transform:translateX(-50%);display:none;align-items:center;gap:10px;background:rgba(0,0,0,.78);border-left:5px solid #A35EC9;padding:6px 14px 6px 10px;border-radius:3px;text-shadow:none;max-width:60%}
+.h3d-nav{top:10px;left:50%;transform:translateX(-50%);display:none;align-items:center;gap:10px;background:rgba(0,0,0,.78);border-left:5px solid #A35EC9;padding:6px 14px 6px 10px;border-radius:3px;text-shadow:none;max-width:44%}
 .h3d-nav .pijl{font-size:clamp(26px,4.5vw,42px);line-height:1;color:#fff;font-family:Arial,sans-serif;font-weight:700}
 .h3d-nav .wat{font-family:'Oswald',sans-serif;font-size:clamp(13px,2.1vw,19px);font-weight:600;line-height:1.15}
 .h3d-nav .waar{display:block;font-size:.72em;font-weight:400;color:#d8c3ee}
@@ -88,7 +88,9 @@ canvas#stadCanvas{aspect-ratio:4/3!important;cursor:pointer}
 .h3d-banner{left:0;right:0;top:30%;text-align:center;font-family:'Anton','Oswald',sans-serif;font-size:clamp(28px,6.5vw,60px);letter-spacing:2px;text-transform:uppercase;opacity:0;transition:opacity .3s, transform .3s;transform:scale(1.15);text-shadow:0 0 4px #000,0 3px 0 #000}
 .h3d-banner.aan{opacity:1;transform:scale(1)}
 .h3d-banner small{display:block;font-family:'Oswald',sans-serif;font-size:.36em;letter-spacing:1px;text-transform:none;color:#fff;margin-top:6px}
-.h3d-toast{left:10px;top:10px;max-width:58%;background:rgba(0,0,0,.72);padding:8px 12px;border-radius:3px;font-family:'Oswald',sans-serif;font-weight:500;font-size:clamp(11px,1.7vw,14px);text-shadow:none;opacity:0;transition:opacity .3s;line-height:1.35}
+.h3d-missie{left:10px;top:10px;max-width:27%;background:rgba(0,0,0,.72);border-left:4px solid #F0C000;padding:5px 9px;border-radius:3px;font-family:'Oswald',sans-serif;font-size:clamp(10px,1.6vw,13px);text-shadow:none;line-height:1.3}
+.h3d-missie b{color:#F0C000;font-weight:600;display:block}
+.h3d-toast{left:10px;top:clamp(54px,9vw,70px);max-width:58%;background:rgba(0,0,0,.72);padding:8px 12px;border-radius:3px;font-family:'Oswald',sans-serif;font-weight:500;font-size:clamp(11px,1.7vw,14px);text-shadow:none;opacity:0;transition:opacity .3s;line-height:1.35}
 .h3d-toast.aan{opacity:1}
 .h3d-pauze{left:50%;top:50%;transform:translate(-50%,-50%);background:rgba(0,0,0,.78);padding:12px 18px;border-radius:3px;font-family:'Oswald',sans-serif;text-shadow:none;display:none;text-align:center;letter-spacing:.5px}
 .h3d-pauze b{font-family:'Anton',sans-serif;font-size:1.4em;letter-spacing:2px;font-weight:400}
@@ -115,6 +117,7 @@ const hudHtml = `
 <canvas class="h3d h3d-kaart" id="h3dKaart" width="320" height="320" title="Klik voor de grote kaart (K)"></canvas>
 <div class="h3d h3d-nav" id="h3dNav"><span class="pijl" id="h3dNavPijl">⬆</span><span class="wat" id="h3dNavWat"></span></div>
 <div class="h3d h3d-samen" id="h3dSamen" style="display:none"></div>
+<div class="h3d h3d-missie" id="h3dMissie"></div>
 <div class="h3d h3d-banner" id="h3dBanner"></div>
 <div class="h3d h3d-toast" id="h3dToast"></div>
 <div class="h3d-bord" id="h3dBord"></div>
@@ -1203,6 +1206,11 @@ function updateHud() {
   H("h3dGeld").textContent = "🪙 " + (S ? S.game.munten : 0);
   H("h3dSter").innerHTML = wanted ? `<b>${"★".repeat(wanted)}</b><i>${"★".repeat(5 - wanted)}</i>` : "";
   H("h3dWijk").textContent = THEMA[wijkVan(speler.x, speler.z)].naam;
+  const m = huidigeMissie();
+  if (m) {
+    const bz = Spel.bezocht(m), n = bz.filter(Boolean).length, x = S && S.items && S.items[m.id];
+    H("h3dMissie").innerHTML = `<b>🎯 Missie ${m.nr}: ${m.titel}</b>` + (x && x.opgelost ? "✓ Gehaald!" : n < 3 ? `🛍️ Winkels bezocht: ${n}/3` : "🧮 Reken uit en koop de deal →");
+  }
   tekenMinikaart();
 }
 const kTmp = new THREE.Color(), vTmp = new THREE.Vector3();
@@ -1411,7 +1419,7 @@ function tekenBord() {
    ============================================================= */
 const TOETS = { ArrowUp: "up", w: "up", W: "up", ArrowDown: "down", s: "down", S: "down", ArrowLeft: "left", a: "left", A: "left", ArrowRight: "right", d: "right", D: "right", " ": "rem" };
 const KNOP = { ArrowUp: "up", ArrowDown: "down", ArrowLeft: "left", ArrowRight: "right" };
-function typt() { const a = document.activeElement; return !!a && (a.tagName === "INPUT" || a.tagName === "TEXTAREA" || a.isContentEditable) && a.offsetParent !== null; }
+function typt() { const a = document.activeElement; if (!a || a.offsetParent === null && a !== document.body) return false; return (a.tagName === "INPUT" || a.tagName === "TEXTAREA" || a.isContentEditable || !!(a.closest && a.closest(".rm"))); }
 function inSpel() { const s = document.getElementById("schermSpel"); return s && !s.classList.contains("hidden"); }
 addEventListener("keydown", e => {
   if (typt() || !inSpel() || document.querySelector(".modal-bg.open")) return;
@@ -1556,7 +1564,7 @@ window.Stad = {
     toast("🚨 Foute deal! De politie zoekt je. Rijd weg, of ga naar SPUIT & WIS (groene € op de kaart).", 3800);
   },
   zetWanted(aantal) { wanted = aantal; if (wanted === 0 && THREE_OK && scene) verwijderPolitie(true); },
-  geslaagd(munt, nr) { Geluid.geslaagd(); banner("Missie geslaagd", `+${munt} 🪙`, "#F0C000", 3000); Samen.zend({ t: "e", e: "geslaagd", m: nr }); Samen.zend(mijnInfoVeilig()); },
+  geslaagd(munt, nr) { zetRoute(null); if (cpMesh) { cp = null; cpMesh.visible = false; } Geluid.geslaagd(); banner("Missie geslaagd", `+${munt} 🪙`, "#F0C000", 3000); Samen.zend({ t: "e", e: "geslaagd", m: nr }); Samen.zend(mijnInfoVeilig()); },
   toetsKlaar() { Samen.zend({ t: "e", e: "toets" }); },
   autoBijwerken() { if (THREE_OK && speler.mesh) stelAutoIn(); Samen.zend(mijnInfoVeilig()); },
   loslaten() { keys = {}; },

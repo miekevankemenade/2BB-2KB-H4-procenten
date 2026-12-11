@@ -194,14 +194,14 @@ function openTank(modus, opties) {
   $("tankTitel").textContent = { leeg: "⚡ Energie op! Laad je auto op", zelf: "⚡ Oplaadstation", checkpoint: "🏁 Checkpoint! Los de som op", winkel: `🛍️ ${tankOpties.naam || "Winkel"}: eerst een som` }[tankModus];
   const vast = TANK_VERPLICHT(tankModus);
   $("tankSluit").style.display = vast ? "none" : ""; $("modalTank").dataset.vast = vast ? "1" : "";
-  tekenTank(); openModal("modalTank");
+  tekenTank(); zetRekenmachine("rmPlekTank"); openModal("modalTank");
   if (tankModus === "winkel") { const fb = $("tankFeedback"); fb.className = "feedback hint"; fb.textContent = `Los deze som goed op, dan zie je de aanbieding van ${tankOpties.naam || "de winkel"}.`; }
   setTimeout(() => { const i = document.querySelector("#tankTabel input.antw, #tankTabel input"); if (i) i.focus(); }, 80);
 }
-function celHtml(c, rij, kol) {
+function celHtml(c, rij, kol, geldRij) {
   if (!c) return "<td></td>";
   if (c.leegVak) return `<td class="vt-cel vt-leeg"></td>`;
-  if (!c.in) return `<td class="vt-cel">${getal(c.v)}</td>`;
+  if (!c.in) return `<td class="vt-cel">${geldRij && !Number.isInteger(c.v) ? geld(c.v) : getal(c.v)}</td>`;
   const id = c.antw ? "tankAntw" : c.tussen && rij === 0 ? "tankTussen" : "tankOnder";
   return `<td class="vt-cel"><input id="${id}" class="vt-in ${c.antw ? "antw" : "hulp"}" inputmode="decimal" autocomplete="off" value="${c.def || ""}" placeholder="${c.antw ? "?" : ""}" aria-label="${c.antw ? "Antwoord" : "Tussenstap"}"></td>`;
 }
@@ -217,8 +217,8 @@ function tekenTank() {
     <div class="vraag-tekst">${q.tekst.map(z => `<p>${esc(z)}</p>`).join("")}<p class="opdracht-lijn">${esc(q.vraag)}${q.regel ? `<br><span class="klein">${esc(q.regel)}</span>` : ""}</p></div>
     <div class="vt" id="tankTabel">
       <div class="vt-rij-pijl">${boven ? invul(false) : spiegelHtml(false)}</div>
-      <table><tr><th>${esc(q.rijen[0])}</th>${q.boven.map((c, i) => celHtml(c, 0, i)).join("")}</tr>
-             <tr><th>${esc(q.rijen[1])}</th>${q.onder.map((c, i) => celHtml(c, 1, i)).join("")}</tr></table>
+      <table><tr><th>${esc(q.rijen[0])}</th>${q.boven.map((c, i) => celHtml(c, 0, i, /euro/.test(q.rijen[0]))).join("")}</tr>
+             <tr><th>${esc(q.rijen[1])}</th>${q.onder.map((c, i) => celHtml(c, 1, i, /euro/.test(q.rijen[1]))).join("")}</tr></table>
       <div class="vt-rij-pijl">${boven ? spiegelHtml(true) : invul(true)}</div>
     </div>
     <label class="tank-lab" for="tankBer">Je berekening (mag kort):</label>
@@ -228,7 +228,6 @@ function tekenTank() {
       <button type="button" class="btn-primary" style="width:auto" onclick="controleerTank()">⚡ Opladen!</button>
       <button type="button" class="btn-sec" onclick="tankHintGeven()">💡 Hint</button>
       <button type="button" class="btn-sec" onclick="spreek(TQ.tekst.concat([TQ.vraag, TQ.regel]).join('. '))">🔊 Lees voor</button>
-      <button type="button" class="btn-sec" onclick="openModal('modalRekenmachine')">🧮</button>
     </div>
     <div id="tankFeedback" class="feedback"></div>
     <p class="klein" id="tankTeller" style="margin-top:8px">Goed in één keer: +${ENERGIE_GOED}% energie · na een hint of 2e poging: +${ENERGIE_LATER}% · vandaag ${t.goed} van ${t.gemaakt} goed</p>`;

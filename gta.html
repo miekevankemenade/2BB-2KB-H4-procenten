@@ -460,7 +460,47 @@
   #toonCode { background: #000 !important; color: #F0C000 !important; border: 1px solid #F0C000; }
   [style*="#F8F4FC"] { background: #111115 !important; border-color: #2a2a31 !important; }
   [style*="#D8C7EC"] { border-color: #2e2e35 !important; }
-  #modalRekenmachine { z-index: 95; }
+  /* ---- duidelijke missie ---- */
+  .missie-doel { background:#2a2309; border:1px solid #8a6d00; border-left:5px solid #F0C000; border-radius:4px; padding:10px 12px; margin-bottom:10px; font-size:1rem; line-height:1.35; }
+  .missie-doel b { color:#F0C000; }
+  .missie-doel .vraag { display:block; margin-top:4px; font-weight:700; color:#fff; }
+  .missie-stappen { list-style:none; margin:0 0 10px; padding:0; display:grid; gap:4px; }
+  .missie-stappen li { display:flex; align-items:center; gap:8px; padding:6px 10px; border-radius:4px; background:#1b1b20; border:1px solid #2c2c33; color:#9b9ba5; font-size:.9rem; }
+  .missie-stappen li .nr { width:22px; height:22px; flex:0 0 22px; border-radius:50%; display:grid; place-items:center; font-weight:800; font-size:.8rem; background:#2c2c33; color:#ddd; }
+  .missie-stappen li.nu { border-color:#F0C000; color:#fff; background:#221e0c; }
+  .missie-stappen li.nu .nr { background:#F0C000; color:#000; }
+  .missie-stappen li.klaar { color:#7fd17f; }
+  .missie-stappen li.klaar .nr { background:#2f7a3f; color:#fff; }
+  .missie-stappen li .tel { margin-left:auto; font-family:'Oswald',sans-serif; font-weight:600; }
+  .missie-verhaal p { font-size:.86rem; color:#a9a9b3; margin-bottom:2px; }
+  .missie-verhaal .opdracht-lijn { display:none; }
+  .winkel-item { flex-wrap:wrap; }
+  .winkel-item .wp { flex-basis:100%; display:flex; align-items:center; gap:6px; margin-top:6px; font-size:.85rem; color:#ccc; }
+  .winkel-item .wp input { width:96px; padding:6px 8px; background:#0f0f12; color:#fff; border:1px solid #555; border-radius:3px; font-weight:700; font-family:inherit; font-size:.95rem; }
+  .winkel-item .wp input:focus { border-color:#F0C000; outline:none; }
+  .winkel-item.goedkoopst { box-shadow: inset 0 0 0 2px #F0C000; }
+  .winkel-item .wp .tag { font-size:.75rem; font-weight:700; color:#F0C000; }
+  .winkel-item .wp .ok { color:#7fd17f; font-weight:700; } .winkel-item .wp .nee { color:#ff8a80; font-weight:700; }
+  /* ---- rekenmachine naast de opdracht ---- */
+  .reken-grid { display:grid; grid-template-columns:minmax(0,1fr) 186px; gap:10px; align-items:start; }
+  .reken-links { min-width:0; }
+  .tank-grid { display:grid; grid-template-columns:minmax(0,1fr) 200px; gap:14px; align-items:start; }
+  .toets-grid { display:grid; grid-template-columns:minmax(0,1fr) 210px; gap:14px; align-items:start; }
+  .rm-plakt { position:sticky; top:70px; }
+  @media (max-width: 560px) { .reken-grid, .tank-grid, .toets-grid { grid-template-columns:1fr; } .rm-plakt { position:static; } }
+  .rm { background:#0f0f12; border:1px solid #33333a; border-radius:6px; padding:8px; outline:none; }
+  .rm:focus-within { border-color:#F0C000; }
+  .rm-kop { font-family:'Oswald',sans-serif; font-weight:600; color:#F0C000; font-size:.9rem; margin-bottom:4px; }
+  .rm-hist { min-height:18px; max-height:84px; overflow:auto; font-family:monospace; font-size:.78rem; color:#9b9ba5; text-align:right; }
+  .rm-hist div { cursor:pointer; padding:1px 2px; border-radius:2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .rm-hist div:hover { background:#222; color:#fff; }
+  .rm .calc-screen { font-size:1.25rem; padding:8px; min-height:40px; margin-bottom:6px; }
+  .rm .calc-keys { gap:4px; }
+  .rm .calc-keys button { padding:9px 0; font-size:1rem; }
+  .rm-zet { width:100%; margin-top:6px; padding:8px; background:#F0C000; color:#000; font-weight:700; text-transform:none; }
+  .rm-zet:disabled { opacity:.4; }
+  .vak-gevuld { animation: vakFlits .8s; }
+  @keyframes vakFlits { 0% { box-shadow:0 0 0 3px #F0C000; } 100% { box-shadow:0 0 0 0 transparent; } }
   .tank-meter { display:flex; align-items:center; gap:8px; margin-bottom:10px; font-family:'Oswald',sans-serif; color:#ddd; }
   .tank-balk { flex:1; height:12px; background:#000; border:1px solid #444; border-radius:2px; overflow:hidden; }
   .tank-balk i { display:block; height:100%; background:#3FA9F5; }
@@ -482,6 +522,7 @@
   .vt-onder .vt-boog::after { bottom:auto; top:-6px; border-top-color:transparent; border-bottom-color:currentColor; }
   .vt-pijlin { width:58px; padding:3px 4px; text-align:center; background:#0f0f12; color:#F0C000; border:1px solid #8a6d00; border-radius:3px; font-weight:700; }
   .vt-spiegel { color:#bfa24a; }
+  .vt th { white-space:normal !important; line-height:1.2; padding-right:14px !important; }
   .tank-lab { display:block; margin-top:10px; font-size:.85rem; color:#F0C000; font-weight:700; }
   .tank-ber { width:100%; padding:8px 10px; background:#0f0f12; color:#fff; border:1px solid #3a3a42; border-radius:4px; font-family:inherit; font-size:.95rem; margin-top:4px; }
   .tank-ber.antw { border:2px solid #F0C000; max-width:200px; font-weight:700; }
@@ -575,7 +616,6 @@
         <span id="opslaanStatus" style="font-size:0.78rem; color:var(--groen); font-weight:700; margin-left:8px;"></span>
       </div>
       <div style="display:flex; flex-wrap:wrap; gap:7px;">
-        <button class="btn-sec" onclick="openModal('modalRekenmachine')">🧮 Rekenmachine</button>
         <button class="btn-sec" onclick="openGarage()">🏎️ Garage & Winkel</button>
         <button class="btn-sec" id="btnEindtoets" onclick="openEindtoets()">🏆 Eindtoets (slot)</button>
         <button class="btn-cyaan" onclick="openExport()">📋 Kopieer voor Forms</button>
@@ -609,15 +649,19 @@
         </div>
 
         <h3 id="missieTitel" style="color:var(--paars); margin-bottom:8px;">Missie</h3>
-        <div class="vraag-tekst" id="missieTekst"></div>
+        <div class="missie-doel" id="missieDoel"></div>
+        <ol class="missie-stappen" id="missieStappen"></ol>
+        <div class="vraag-tekst missie-verhaal" id="missieTekst"></div>
 
+        <div class="reken-grid">
+        <div class="reken-links">
         <div class="winkels-lijst" id="winkelsLijst"></div>
 
         <div class="reken-box" id="rekenBox">
-          <label for="inBerekening">1. Schrijf jouw berekening op (verplicht):</label>
-          <textarea id="inBerekening" placeholder="Bijv. 25% van 80 = 0,25 x 80 = 20. Nieuwe prijs = 80 - 20 = 60 euro"></textarea>
+          <label for="inBerekening">Je berekening (mag kort):</label>
+          <textarea id="inBerekening" placeholder="Bijv. 80 : 100 × 25 = 20 → 80 − 20 = 60"></textarea>
 
-          <label for="inAntwoord">2. Wat is de laagste prijs in euro's (of het gevraagde getal)?</label>
+          <label for="inAntwoord">③ De laagste prijs in euro's:</label>
           <div class="antwoord-rij">
             <input id="inAntwoord" type="text" placeholder="Typ alleen het getal, bijv. 60">
             <button class="btn-primary" style="width:auto; padding:11px 18px;" onclick="controleerAntwoord()">Koop deal! ✔</button>
@@ -634,6 +678,38 @@
           <div id="piPluisBox" class="feedback hint" style="display:none; align-items:flex-start; gap:10px;"></div>
           <div id="naMissie" style="margin-top:10px; display:none;"><button class="btn-primary" onclick="volgendeMissie()">Volgende missie ➔</button></div>
         </div>
+        </div>
+        <div class="rm-plek" id="rmPlekMissie">
+          <div class="rm" id="rm" tabindex="-1" aria-label="Rekenmachine">
+            <div class="rm-kop">🧮 Rekenmachine</div>
+            <div class="rm-hist" id="calcHist" title="Klik op een oude som om de uitkomst te gebruiken"></div>
+            <div class="calc-screen" id="calcDisp">0</div>
+            <div class="calc-keys">
+              <button type="button" onclick="calcClear()">C</button>
+              <button type="button" onclick="calcAdd('(')">(</button>
+              <button type="button" onclick="calcAdd(')')">)</button>
+              <button type="button" class="op" onclick="calcAdd('/')">÷</button>
+              <button type="button" onclick="calcAdd('7')">7</button>
+              <button type="button" onclick="calcAdd('8')">8</button>
+              <button type="button" onclick="calcAdd('9')">9</button>
+              <button type="button" class="op" onclick="calcAdd('*')">×</button>
+              <button type="button" onclick="calcAdd('4')">4</button>
+              <button type="button" onclick="calcAdd('5')">5</button>
+              <button type="button" onclick="calcAdd('6')">6</button>
+              <button type="button" class="op" onclick="calcAdd('-')">−</button>
+              <button type="button" onclick="calcAdd('1')">1</button>
+              <button type="button" onclick="calcAdd('2')">2</button>
+              <button type="button" onclick="calcAdd('3')">3</button>
+              <button type="button" class="op" onclick="calcAdd('+')">+</button>
+              <button type="button" onclick="calcAdd('0')">0</button>
+              <button type="button" onclick="calcAdd('.')">,</button>
+              <button type="button" onclick="calcBack()">⌫</button>
+              <button type="button" class="eq" onclick="calcEval()">=</button>
+            </div>
+            <button type="button" class="rm-zet" id="calcZet" onclick="calcZetIn()">↵ Zet in vak</button>
+          </div>
+        </div>
+        </div>
       </div>
     </div>
   </section>
@@ -647,42 +723,9 @@
       </div>
       <button class="btn-sec" onclick="sluitEindtoets()">← Terug naar de stad</button>
     </div>
-    <div id="toetsInhoud"></div>
+    <div class="toets-grid"><div id="toetsInhoud"></div><div class="rm-plek rm-plakt" id="rmPlekToets"></div></div>
   </section>
 
-</div>
-
-<!-- MODAL REKENMACHINE -->
-<div class="modal-bg" id="modalRekenmachine">
-  <div class="modal" style="max-width:340px;">
-    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-      <strong style="color:var(--paars);">Examen-rekenmachine</strong>
-      <button class="btn-sec" style="padding:5px 10px;" onclick="sluitModal('modalRekenmachine')">✕</button>
-    </div>
-    <div class="calc-screen" id="calcDisp">0</div>
-    <div class="calc-keys">
-      <button onclick="calcClear()">C</button>
-      <button onclick="calcAdd('(')">(</button>
-      <button onclick="calcAdd(')')">)</button>
-      <button class="op" onclick="calcAdd('/')">÷</button>
-      <button onclick="calcAdd('7')">7</button>
-      <button onclick="calcAdd('8')">8</button>
-      <button onclick="calcAdd('9')">9</button>
-      <button class="op" onclick="calcAdd('*')">×</button>
-      <button onclick="calcAdd('4')">4</button>
-      <button onclick="calcAdd('5')">5</button>
-      <button onclick="calcAdd('6')">6</button>
-      <button class="op" onclick="calcAdd('-')">−</button>
-      <button onclick="calcAdd('1')">1</button>
-      <button onclick="calcAdd('2')">2</button>
-      <button onclick="calcAdd('3')">3</button>
-      <button class="op" onclick="calcAdd('+')">+</button>
-      <button onclick="calcAdd('0')">0</button>
-      <button onclick="calcAdd('.')">,</button>
-      <button onclick="calcBack()">⌫</button>
-      <button class="eq" onclick="calcEval()">=</button>
-    </div>
-  </div>
 </div>
 
 <!-- MODAL GARAGE & WINKEL -->
@@ -717,12 +760,12 @@
 
 <!-- MODAL OPLAADSTATION -->
 <div class="modal-bg" id="modalTank">
-  <div class="modal" style="max-width:600px;">
+  <div class="modal" style="max-width:920px;">
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
       <strong id="tankTitel" style="color:#3FA9F5; font-family:'Anton',sans-serif; font-weight:400; letter-spacing:1px; font-size:1.25rem;">⚡ Oplaadstation</strong>
       <button class="btn-sec" id="tankSluit" style="padding:5px 10px;" onclick="sluitModal('modalTank')" title="Sluiten zonder op te laden">✕</button>
     </div>
-    <div id="tankInhoud"></div>
+    <div class="tank-grid"><div id="tankInhoud"></div><div class="rm-plek rm-plakt" id="rmPlekTank"></div></div>
   </div>
 </div>
 

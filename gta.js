@@ -430,31 +430,54 @@ function toonMissie() {
   const inWijk = MISSIES.filter(q => q.wijk === m.wijk).indexOf(m) + 1;
   $("missieEindterm").textContent = w.eind;
   $("missieTeller").textContent = `Missie ${inWijk} / 6 · ${w.naam.split(":")[1].trim()}`;
-  $("missieTitel").textContent = `Missie ${m.nr}: ${m.titel}`;
-  $("missieTekst").innerHTML = m.verhaal.map(t => `<p>${esc(t)}</p>`).join("") +
-    `<p class="opdracht-lijn">${esc(m.vraag)}</p>`;
+  $("missieTitel").textContent = `🎯 Missie ${m.nr}: ${m.titel}`;
+  $("missieDoel").innerHTML = `Zoek de <b>laagste prijs</b> voor: <b>${esc(m.titel.toLowerCase())}</b>.<span class="vraag">${esc(m.vraag)}</span>`;
+  $("missieTekst").innerHTML = m.verhaal.map(t => `<p>${esc(t)}</p>`).join("");
   $("inBerekening").value = x.laatsteBerekening || "";
   $("inAntwoord").value = "";
   $("feedbackBox").className = "feedback"; $("feedbackBox").innerHTML = "";
   $("piPluisBox").style.display = "none";
   missieStart = Date.now();
   timerEind = (m.wijk === 3 && !x.opgelost) ? Date.now() + 120000 : 0;
-  toonWinkels(); Stad.nieuweMissie();
+  toonWinkels(); Stad.nieuweMissie(); zetRekenmachine("rmPlekMissie");
   if (x.opgelost) toonGoedUitleg(m, x, true);
   $("naMissie").style.display = x.opgelost ? "block" : "none";
 }
 
 function bezochtVan(m) { if (!S.bezocht[m.id]) S.bezocht[m.id] = [false, false, false]; return S.bezocht[m.id]; }
+function wpVan(x) { if (!x.winkelPrijzen) x.winkelPrijzen = ["", "", ""]; return x.winkelPrijzen; }
 function toonWinkels(dik) {
-  const m = MISSIES[huidig], ws = winkelsVan(m), bz = bezochtVan(m);
+  const m = MISSIES[huidig], ws = winkelsVan(m), bz = bezochtVan(m), x = item(m.id), wp = wpVan(x);
+  const getallen = wp.map(v => leesGetal(v)), gevuld = getallen.filter((v, i) => bz[i] && v != null);
+  const laagste = gevuld.length >= 2 ? Math.min(...gevuld) : null;
   $("winkelsLijst").innerHTML = ws.map((o, i) => {
     let t = esc(tekstVan(o));
     if (dik) t = t.replace(/(\d+(?:,\d+)?)/g, '<span class="dik-getal">$1</span>');
-    return `<div class="winkel-item ${bz[i] ? "bezocht" : ""}">
+    const v = getallen[i], goedkoopst = bz[i] && laagste != null && v === laagste && gevuld.length === 3;
+    let check = "";
+    if (x.wpCheck && bz[i] && v != null && !x.opgelost) check = zelfde(v, prijsVan(o)) ? '<span class="ok">✓ klopt</span>' : '<span class="nee">✗ reken nog eens</span>';
+    return `<div class="winkel-item ${bz[i] ? "bezocht" : ""} ${goedkoopst ? "goedkoopst" : ""}">
       <div><span class="winkel-badge" style="background:${KLEUREN[i]}; color:#1E162B;">P${i + 1}</span> <strong>${esc(o.n)}</strong></div>
       <div class="winkel-prijs">${bz[i] ? t : '<span style="color:var(--grijs); font-weight:600;">Rijd naar P' + (i + 1) + '</span><button type="button" class="gps" onclick="Stad.route(' + i + ')">📍 GPS</button>'}</div>
+      ${bz[i] ? `<label class="wp">② Prijs bij ${esc(o.n)}: € <input class="wp-in" data-i="${i}" inputmode="decimal" autocomplete="off" value="${esc(wp[i])}" placeholder="?"> ${goedkoopst ? '<span class="tag">← jouw laagste</span>' : ""} ${check}</label>` : ""}
     </div>`;
   }).join("");
+  $("winkelsLijst").querySelectorAll(".wp-in").forEach(inp => {
+    inp.addEventListener("change", () => { wp[+inp.dataset.i] = inp.value.trim(); x.wpCheck = false; bewaar(); toonWinkels(dik); toonStappen(); });
+    inp.addEventListener("keydown", e => { if (e.key === "Enter") inp.blur(); });
+  });
+  toonStappen();
+}
+function toonStappen() {
+  const m = MISSIES[huidig], bz = bezochtVan(m), x = item(m.id), wp = wpVan(x);
+  const bezocht = bz.filter(Boolean).length, ingevuld = wp.filter((v, i) => bz[i] && leesGetal(v) != null).length;
+  const klaar = [bezocht === 3, ingevuld === 3 || x.opgelost, !!x.opgelost], nu = klaar.indexOf(false);
+  const stappen = [
+    ["🚗 Rijd naar P1, P2 en P3", `${bezocht}/3`],
+    ["🧮 Reken bij elke winkel de prijs uit", `${ingevuld}/3`],
+    ["🛒 Kies de laagste prijs en koop de deal", x.opgelost ? "✓" : ""]
+  ];
+  $("missieStappen").innerHTML = stappen.map(([t, tel], i) => `<li class="${klaar[i] ? "klaar" : i === nu ? "nu" : ""}"><span class="nr">${klaar[i] ? "✓" : i + 1}</span>${t}<span class="tel">${tel}</span></li>`).join("");
 }
 const alleBezocht = m => bezochtVan(m).every(Boolean);
 
@@ -463,12 +486,13 @@ function controleerAntwoord() {
   const m = MISSIES[huidig], x = item(m.id), fb = $("feedbackBox");
   if (x.opgelost) return volgendeMissie();
   if (!alleBezocht(m)) { fb.className = "feedback hint"; fb.textContent = "🚗 Rijd eerst langs alle drie de winkels. Pas dan weet je welke het goedkoopst is!"; return; }
-  const ber = $("inBerekening").value.trim();
-  if (ber.length < 3 || !/\d/.test(ber)) { fb.className = "feedback hint"; fb.textContent = "✍️ Schrijf eerst je berekening op. Dat is verplicht!"; $("inBerekening").focus(); return; }
+  const wp = wpVan(x), wpTekst = winkelsVan(m).map((o, i) => leesGetal(wp[i]) != null ? `${o.n}: ${wp[i]}` : "").filter(Boolean);
+  const eigen = $("inBerekening").value.trim(), ber = [eigen, wpTekst.length ? "Prijzen: " + wpTekst.join("; ") : ""].filter(Boolean).join(" | ");
+  if (wpTekst.length < 3 && (eigen.length < 3 || !/\d/.test(eigen))) { fb.className = "feedback hint"; fb.textContent = "✍️ Vul eerst bij elke winkel de prijs in (stap ②), of schrijf je berekening op. Dat is verplicht!"; const leeg = document.querySelector('.wp-in[value=""]') || $("inBerekening"); leeg.focus(); return; }
   const a = leesGetal($("inAntwoord").value);
   if (a == null) { fb.className = "feedback hint"; fb.textContent = "Typ alleen een getal, bijvoorbeeld 61,60."; $("inAntwoord").focus(); return; }
   bewaarTijd();
-  x.laatsteBerekening = ber;
+  x.laatsteBerekening = eigen;
   if (!x.berekeningen.includes(ber)) x.berekeningen.push(ber.slice(0, 300));
   const goedAntw = antwoordVan(m), goed = zelfde(a, goedAntw);
   const ms = Date.now() - (x.geopend || missieStart);
@@ -492,7 +516,7 @@ function controleerAntwoord() {
     timerEind = 0;
     fb.className = "feedback goed";
     fb.innerHTML = `✅ <strong>Deal gekocht voor ${eur(goedAntw)}!</strong> +${x.punten} punten · +${munt} 🪙${optijd ? " (tijdbonus!)" : ""}`;
-    toonGoedUitleg(m, x, false);
+    toonGoedUitleg(m, x, false); toonStappen();
     $("naMissie").style.display = "block";
     Stad.geslaagd(munt, m.nr);
     tekenTabs();
@@ -502,6 +526,7 @@ function controleerAntwoord() {
     fb.className = "feedback fout";
     let t = `🚨 <strong>Alarm! Dat klopt niet.</strong> ${esc(p.cat)}.`;
     t += `<br>🚔 Je hebt ${S.wanted} Wanted-${S.wanted === 1 ? "ster" : "sterren"}: de politie komt eraan. Rijd weg of ga naar SPUIT & WIS.`;
+    if (wpTekst.length) { x.wpCheck = true; toonWinkels(); t += "<br>Kijk bij de winkels: bij ✗ klopt jouw prijs nog niet."; }
     if (fouten === 1) t += "<br>Controleer je berekening per winkel. Gebruik eventueel de 💡 hint.";
     if (fouten >= 2) t += "<br>Kijk nog eens naar de 💡 hint of vraag 🦉 hulp van Pi Pluis.";
     fb.innerHTML = t;
@@ -647,29 +672,50 @@ setInterval(tickTimer, 500);
 /* =============================================================
    REKENMACHINE
    ============================================================= */
-let calc = "";
+let calc = "", calcHist = [], laatsteVak = null, calcNaIs = false;
+const mooi = s => String(s).replace(/\./g, ",").replace(/\*/g, " × ").replace(/\//g, " : ").replace(/\+/g, " + ").replace(/(\d|\))-/g, "$1 − ");
 function calcToon() { $("calcDisp").textContent = (calc || "0").replace(/\./g, ",").replace(/\*/g, "×").replace(/\//g, "÷"); }
-function calcAdd(t) { if (calc === "Fout") calc = ""; calc += t; calcToon(); }
-function calcClear() { calc = ""; calcToon(); }
-function calcBack() { calc = calc === "Fout" ? "" : calc.slice(0, -1); calcToon(); }
+function tekenHist() { $("calcHist").innerHTML = calcHist.map((h, i) => `<div data-i="${i}" title="Gebruik ${esc(mooi(h.u))}">${esc(mooi(h.s))} = <b>${esc(mooi(h.u))}</b></div>`).join(""); $("calcHist").scrollTop = 9999; }
+$("calcHist").addEventListener("click", e => { const d = e.target.closest("[data-i]"); if (!d) return; const h = calcHist[+d.dataset.i]; if (h) { calc = h.u; calcNaIs = true; calcToon(); } });
+/* De rekenmachine staat altijd naast de opdracht: bij de missie, bij een som en bij de toets */
+function zetRekenmachine(plek) { const p = $(plek), r = $("rm"); if (p && r && r.parentNode !== p) p.appendChild(r); }
+/* Onthoud het laatste invulvak, zodat "Zet in vak" de uitkomst daar kan neerzetten */
+document.addEventListener("focusin", e => { const t = e.target; if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA") && !t.readOnly && t.closest("#missiePaneel, #modalTank, #schermToets")) laatsteVak = t; });
+function calcZetIn() {
+  const v = laatsteVak && document.body.contains(laatsteVak) && laatsteVak.offsetParent !== null ? laatsteVak : null;
+  if (!v || !calc || calc === "Fout") { const k = $("calcZet"); k.textContent = !calc || calc === "Fout" ? "Reken eerst iets uit" : "Klik eerst op een vakje"; setTimeout(() => k.textContent = "↵ Zet in vak", 1600); return; }
+  const w = String(calc).replace(/\./g, ",");
+  if (v.tagName === "TEXTAREA") v.value = (v.value ? v.value.replace(/\s+$/, "") + " " : "") + w; else v.value = w;
+  v.dispatchEvent(new Event("input", { bubbles: true })); v.dispatchEvent(new Event("change", { bubbles: true }));
+  v.classList.remove("vak-gevuld"); void v.offsetWidth; v.classList.add("vak-gevuld");
+}
+function calcAdd(t) { if (calc === "Fout" || (calcNaIs && /[0-9.(]/.test(t))) calc = ""; calcNaIs = false; calc += t; calcToon(); }   // na "=" begint een nieuw getal opnieuw
+function calcClear() { calc = ""; calcNaIs = false; calcToon(); }
+function calcBack() { calc = calc === "Fout" || calcNaIs ? "" : calc.slice(0, -1); calcNaIs = false; calcToon(); }
 function calcEval() {
   if (!/^[0-9+\-*/().]+$/.test(calc)) { calc = calc ? "Fout" : ""; return calcToon(); }
+  const som = calc;
   try { const u = Function('"use strict";return (' + calc + ")")(); calc = Number.isFinite(u) ? String(Math.round(u * 1e8) / 1e8) : "Fout"; }
   catch (e) { calc = "Fout"; }
-  calcToon();
+  calcToon(); calcNaIs = true;
+  if (calc !== "Fout" && som !== calc) { calcHist.push({ s: som, u: calc }); if (calcHist.length > 6) calcHist.shift(); tekenHist(); }
   if (S && !$("schermSpel").classList.contains("hidden")) { const x = item(MISSIES[huidig].id); x.rekenmachine = (x.rekenmachine || 0) + 1; }
 }
+/* Typen op het toetsenbord werkt als je in de rekenmachine hebt geklikt */
+$("rm").addEventListener("pointerdown", () => setTimeout(() => { const a = document.activeElement; if (!a || !$("rm").contains(a)) $("rm").focus({ preventScroll: true }); }, 0));
 addEventListener("keydown", e => {
-  if (!$("modalRekenmachine").classList.contains("open")) return;
-  if (/^[0-9+\-*/().]$/.test(e.key)) calcAdd(e.key); else if (e.key === ",") calcAdd(".");
-  else if (e.key === "Enter" || e.key === "=") { e.preventDefault(); calcEval(); } else if (e.key === "Backspace") calcBack(); else if (e.key === "Escape") sluitModal("modalRekenmachine");
-});
+  const a = document.activeElement; if (!a || !$("rm").contains(a)) return;
+  let ok = true;
+  if (/^[0-9+\-*/().]$/.test(e.key)) calcAdd(e.key); else if (e.key === "," ) calcAdd("."); else if (e.key === "x" || e.key === "X") calcAdd("*"); else if (e.key === ":") calcAdd("/");
+  else if (e.key === "Enter" || e.key === "=") calcEval(); else if (e.key === "Backspace") calcBack(); else if (e.key === "Escape" || e.key === "Delete") calcClear(); else ok = false;
+  if (ok) { e.preventDefault(); e.stopPropagation(); }
+}, true);
 
 /* =============================================================
    MODALS + GARAGE
    ============================================================= */
 function openModal(id) { $(id).classList.add("open"); if (window.Stad) Stad.loslaten(); }
-function sluitModal(id) { $(id).classList.remove("open"); const a = document.activeElement; if (a && a.blur && $(id).contains(a)) a.blur(); }
+function sluitModal(id) { $(id).classList.remove("open"); if (id === "modalTank") zetRekenmachine($("schermToets").classList.contains("hidden") ? "rmPlekMissie" : "rmPlekToets"); const a = document.activeElement; if (a && a.blur && $(id).contains(a)) a.blur(); }
 document.querySelectorAll(".modal-bg").forEach(b => b.addEventListener("click", e => { if (e.target === b && b.id !== "modalCode" && b.dataset.vast !== "1") sluitModal(b.id); }));
 
 function openGarage() { tekenGarage(); openModal("modalGarage"); }
@@ -704,9 +750,9 @@ function openEindtoets() {
   if (!(S.proef || opgelostAantal() >= TOETS_NODIG || S.toetsKlaar)) return;
   bewaarTijd();
   $("schermSpel").classList.add("hidden"); $("schermToets").classList.remove("hidden");
-  toetsStart = Date.now(); tekenToets(); scrollTo(0, 0);
+  toetsStart = Date.now(); zetRekenmachine("rmPlekToets"); tekenToets(); scrollTo(0, 0);
 }
-function sluitEindtoets() { $("schermToets").classList.add("hidden"); naarSpel(); }
+function sluitEindtoets() { $("schermToets").classList.add("hidden"); zetRekenmachine("rmPlekMissie"); naarSpel(); }
 function tekenToets() {
   const vs = toetsVragen(), el = $("toetsInhoud");
   if (S.toetsKlaar) {
@@ -722,7 +768,7 @@ function tekenToets() {
     return;
   }
   el.innerHTML = `<div class="feedback hint" style="display:block; margin-bottom:14px;">⚠️ Je hebt <strong>één poging</strong>. Er zijn geen hints. Schrijf bij elke vraag je berekening op en typ dan alleen het getal als antwoord. De rekenmachine mag je gebruiken.</div>
-    <div style="margin-bottom:12px;"><button class="btn-sec" onclick="openModal('modalRekenmachine')">🧮 Rekenmachine</button></div>` +
+    ` +
     vs.map(v => `<div class="toets-vraag"><strong>Vraag ${v.nr}.</strong> ${esc(v.context)}<div style="font-weight:700; color:var(--paars-donker); margin-top:4px;">${esc(v.vraag)}</div>
       <textarea id="tb${v.nr}" placeholder="Jouw berekening"></textarea>
       <input id="ta${v.nr}" type="text" inputmode="decimal" placeholder="Antwoord" autocomplete="off"></div>`).join("") +
