@@ -526,6 +526,16 @@
   .tank-lab { display:block; margin-top:10px; font-size:.85rem; color:#F0C000; font-weight:700; }
   .tank-ber { width:100%; padding:8px 10px; background:#0f0f12; color:#fff; border:1px solid #3a3a42; border-radius:4px; font-family:inherit; font-size:.95rem; margin-top:4px; }
   .tank-ber.antw { border:2px solid #F0C000; max-width:200px; font-weight:700; }
+  .wcat-rij { display:flex; flex-wrap:wrap; gap:6px; margin:10px 0; }
+  .wcat { background:#1b1b20; color:#ddd; border:1px solid #3a3a42; border-radius:4px; padding:7px 11px; font-size:.85rem; text-transform:none; font-weight:600; }
+  .wcat.actief { background:#F0C000; color:#000; border-color:#F0C000; }
+  .wcat.rood { border-color:#e2342a; color:#ff8a80; } .wcat.rood.actief { background:#e2342a; color:#fff; }
+  #garageLijst .shop-card { display:flex; flex-direction:column; align-items:center; gap:6px; text-align:center; }
+  #garageLijst .shop-card strong { font-size:.9rem; }
+  #garageLijst .shop-card button { width:100%; margin-top:auto; }
+  #garageLijst .shop-card.bezit { box-shadow:inset 0 0 0 2px #72CC72; }
+  .shop-icoon { font-size:2rem; line-height:1.2; }
+  .shop-kleur { width:48px; height:48px; border-radius:50%; border:3px solid #fff3; box-shadow:0 2px 8px #0008; }
   #exportTekst { background: #0f0f12; color: #ddd; border-color: #2a2a31 !important; }
 </style>
 </head>
@@ -616,7 +626,7 @@
         <span id="opslaanStatus" style="font-size:0.78rem; color:var(--groen); font-weight:700; margin-left:8px;"></span>
       </div>
       <div style="display:flex; flex-wrap:wrap; gap:7px;">
-        <button class="btn-sec" onclick="openGarage()">🏎️ Garage & Winkel</button>
+        <button class="btn-sec" onclick="openGarage()">🏎️ Garage & Winkel (pimp je auto)</button>
         <button class="btn-sec" id="btnEindtoets" onclick="openEindtoets()">🏆 Eindtoets (slot)</button>
         <button class="btn-cyaan" onclick="openExport()">📋 Kopieer voor Forms</button>
       </div>
@@ -638,7 +648,7 @@
           </div>
         </div>
         <div class="card" style="margin-top:10px; padding:12px; font-size:0.84rem;">
-          <strong style="color:var(--paars);">Besturing:</strong> ▲ gas · ▼ rem/achteruit · ◀ ▶ sturen (pijltjes of WASD) · spatie = handrem (driften!) · C = camera · H = toeter · R = radio · M = geluid · F = volledig scherm · E = opladen · K = grote kaart.<br><strong style="color:var(--paars);">🧭 Navigatie:</strong> bovenin staat waar je heen moet ("Over 40 m linksaf"). Volg de paarse lijn op de kaart. Laat je het stuur los, dan rijdt de auto vanzelf recht.<br><strong style="color:var(--paars);">⚡ Energie:</strong> tijdens het rijden raakt je energie op. Maak bij het oplaadstation (⚡) een vraag met een verhoudingstabel om weer op te laden.<br><strong style="color:var(--paars);">🏁 Checkpoints:</strong> bij elke winkel én bij de blauwe ⚡-ringen onderweg los je eerst een som op. Pas als hij goed is, mag je verder.<br><strong style="color:var(--paars);">GPS:</strong> tik op de stad of op 📍 GPS bij een winkel, dan rijdt je auto er vanzelf heen. Bij Wanted-sterren komt de politie: rijd weg of ga naar <strong>SPUIT &amp; WIS</strong> (€ op de kaart).
+          <strong style="color:var(--paars);">Besturing:</strong> ▲ gas · ▼ rem/achteruit · ◀ ▶ sturen (pijltjes of WASD) · spatie = handrem (driften!) · P = pijltje boven je auto aan/uit · Shift = nitro (als je die hebt) · C = camera · H = toeter · R = radio · M = geluid · F = volledig scherm · E = opladen · K = grote kaart.<br><strong style="color:var(--paars);">🚔 Politie & straf:</strong> patrouilles rijden altijd rond. Foute deal, keihard langs de politie of een politieauto rammen = Wanted-ster. Botsen, iemand aanrijden of door rood rijden = 5 seconden stilstaan.<br><strong style="color:var(--paars);">🏎️ Garage:</strong> met je munten koop je een andere auto, lak, velgen, spoiler, neon, nitro, toeters en radiozenders.<br><strong style="color:var(--paars);">🧭 Navigatie:</strong> bovenin staat waar je heen moet ("Over 40 m linksaf"). Volg de paarse lijn op de kaart. Laat je het stuur los, dan rijdt de auto vanzelf recht.<br><strong style="color:var(--paars);">⚡ Energie:</strong> tijdens het rijden raakt je energie op. Maak bij het oplaadstation (⚡) een vraag met een verhoudingstabel om weer op te laden.<br><strong style="color:var(--paars);">🏁 Checkpoints:</strong> bij elke winkel én bij de blauwe ⚡-ringen onderweg los je eerst een som op. Pas als hij goed is, mag je verder.<br><strong style="color:var(--paars);">GPS:</strong> tik op de stad of op 📍 GPS bij een winkel, dan rijdt je auto er vanzelf heen. Bij Wanted-sterren komt de politie: rijd weg of ga naar <strong>SPUIT &amp; WIS</strong> (€ op de kaart).
         </div>
       </div>
 
@@ -730,13 +740,13 @@
 
 <!-- MODAL GARAGE & WINKEL -->
 <div class="modal-bg" id="modalGarage">
-  <div class="modal">
-    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-      <strong style="color:var(--paars);">🏎️ Garage & Pi Pluis Winkel</strong>
-      <button class="btn-sec" style="padding:5px 10px;" onclick="sluitModal('modalGarage')">✕</button>
+  <div class="modal" style="max-width:860px;">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; gap:8px; flex-wrap:wrap;">
+      <strong style="color:var(--paars); font-family:'Anton',sans-serif; font-weight:400; letter-spacing:1px; font-size:1.3rem;">🏎️ SPUIT & WIS · Garage & Winkel</strong>
+      <span style="display:flex; gap:6px;"><button class="btn-cyaan" style="padding:6px 12px;" onclick="bekijkAuto()">👀 Bekijk je auto</button><button class="btn-sec" style="padding:5px 10px;" onclick="sluitModal('modalGarage')">✕</button></span>
     </div>
-    <p style="font-size:0.9rem;">Jouw munten: <strong id="garageMunten" style="color:var(--roze);">0 🪙</strong></p>
-    <p style="font-size:0.84rem; color:var(--grijs);">Koop een snellere sportwagen of wis jouw Wanted-sterren!</p>
+    <p style="font-size:0.95rem;">Jouw munten: <strong id="garageMunten" style="color:var(--roze);">0 🪙</strong> <span class="klein">· verdien munten met missies en door muntjes op straat te pakken</span></p>
+    <div class="wcat-rij" id="garageTabs"></div>
     <div class="shop-grid" id="garageLijst"></div>
   </div>
 </div>
@@ -784,6 +794,7 @@
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/utils/BufferGeometryUtils.js"></script>
 <script src="gta.js"></script>
 <script src="gta-tank.js"></script>
+<script src="gta-garage.js"></script>
 <script src="gta3d.js"></script>
 </body>
 </html>

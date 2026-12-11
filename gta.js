@@ -251,16 +251,7 @@ const TOETS = {
   ]
 };
 
-/* ---------------- garage ---------------- */
-const GARAGE = [
-  { id: "spuit", naam: "Spuit & Wis: alle sterren weg", prijs: 25, icoon: "🎨", herhaal: true },
-  { id: "ster", naam: "Wis 1 Wanted-ster", prijs: 10, icoon: "🚔", herhaal: true },
-  { id: "sport", naam: "Sportwagen (sneller)", prijs: 60, icoon: "🏎️" },
-  { id: "k-roze", naam: "Roze lak", prijs: 20, icoon: "🎨", kleur: "#E924D5" },
-  { id: "k-cyaan", naam: "Neon-blauwe lak", prijs: 20, icoon: "🎨", kleur: "#45EDFF" },
-  { id: "k-goud", naam: "Gouden lak", prijs: 40, icoon: "✨", kleur: "#F5C542" },
-  { id: "zwaai", naam: "Zwaailicht op het dak", prijs: 30, icoon: "🚨" }
-];
+/* ---------------- garage: zie gta-garage.js (pimp je auto) ---------------- */
 
 /* =============================================================
    TOESTAND
@@ -276,7 +267,7 @@ function nieuweStaat(naam, klas, niv, proef) {
     app: "gta", module: MODULE, naam, klas, niveau: niv, proef: !!proef, code: null,
     start: new Date().toISOString(), huidig: 0, items: {}, bezocht: {},
     game: { munten: 0, verdiend: 0, reeks: 0, beste: 0, badges: {}, gekocht: [], levels: {} },
-    wanted: 0, bespaard: 0, kleur: "#F8FAFC",
+    wanted: 0, bespaard: 0, kleur: "#F8FAFC", auto: null,
     aantalVragen: MISSIES.length, aantalToets: 12, toetsKlaar: false, toetsOpgeslagen: false
   };
 }
@@ -385,6 +376,7 @@ function naarSpel() {
   $("hudBalk").style.display = "flex";
   $("toonCode").textContent = S.proef ? "PROEF" : (S.code || "geen (offline)");
   if (!huidigOpen()) huidig = eersteOpen();
+  if (typeof autoVan === "function") autoVan();
   Stad.start(); Stad.zetWanted(S.wanted || 0);
   updateHud(); tekenTabs(); toonMissie();
 }
@@ -658,7 +650,9 @@ function ontsnapt() { S.wanted = Math.max(0, (S.wanted || 0) - 1); Stad.zetWante
 function muntGepakt(n) { S.game.munten += n; S.game.verdiend += n; S.game.straat = (S.game.straat || 0) + n; updateHud(); bewaar(); }
 window.Spel = {
   staat: () => S, missie: () => (S ? MISSIES[huidig] : null), winkels: winkelsVan, bezocht: bezochtVan,
-  bezoek: bezoekWinkel, gepakt, ontsnapt, munt: muntGepakt, garage: openGarage, db,
+  bezoek: bezoekWinkel, gepakt, ontsnapt, munt: muntGepakt, garage: () => openGarage(), db,
+  overtreding: tekst => { if (!S) return; S.wanted = Math.min(5, (S.wanted || 0) + 1); Stad.alarm(S.wanted, tekst); updateHud(); bewaar(); },
+  strafGehad: () => { if (!S) return; S.game.straffen = (S.game.straffen || 0) + 1; bewaar(); },
   info: () => ({ missies: opgelostAantal(), punten: MISSIES.reduce((t, m) => t + ((S.items[m.id] && S.items[m.id].punten) || 0), 0) })
 };
 function tickTimer() {
@@ -717,29 +711,6 @@ addEventListener("keydown", e => {
 function openModal(id) { $(id).classList.add("open"); if (window.Stad) Stad.loslaten(); }
 function sluitModal(id) { $(id).classList.remove("open"); if (id === "modalTank") zetRekenmachine($("schermToets").classList.contains("hidden") ? "rmPlekMissie" : "rmPlekToets"); const a = document.activeElement; if (a && a.blur && $(id).contains(a)) a.blur(); }
 document.querySelectorAll(".modal-bg").forEach(b => b.addEventListener("click", e => { if (e.target === b && b.id !== "modalCode" && b.dataset.vast !== "1") sluitModal(b.id); }));
-
-function openGarage() { tekenGarage(); openModal("modalGarage"); }
-function tekenGarage() {
-  $("garageMunten").textContent = S.game.munten + " 🪙";
-  $("garageLijst").innerHTML = GARAGE.map(g => {
-    const bezit = !g.herhaal && S.game.gekocht.includes(g.id);
-    const actief = g.kleur && S.kleur === g.kleur;
-    const kan = g.herhaal ? (S.wanted > 0 && S.game.munten >= g.prijs) : (!bezit && S.game.munten >= g.prijs);
-    let knop;
-    if (bezit && g.kleur) knop = `<button class="btn-sec" style="width:100%;" ${actief ? "disabled" : ""} onclick="koop('${g.id}')">${actief ? "In gebruik" : "Gebruik"}</button>`;
-    else if (bezit) knop = `<button class="btn-sec" style="width:100%;" disabled>In je garage ✓</button>`;
-    else knop = `<button class="btn-cyaan" style="width:100%;" ${kan ? "" : "disabled"} onclick="koop('${g.id}')">Koop · ${g.prijs} 🪙</button>`;
-    return `<div class="shop-card ${bezit ? "bezit" : ""}"><div style="font-size:1.8rem;">${g.icoon}</div><strong style="display:block; margin:4px 0 8px; font-size:0.9rem;">${esc(g.naam)}</strong>${knop}${g.herhaal ? `<div class="klein" style="margin-top:4px;">Nu: ${S.wanted} ${S.wanted === 1 ? "ster" : "sterren"}</div>` : ""}</div>`;
-  }).join("");
-}
-function koop(id) {
-  const g = GARAGE.find(x => x.id === id); if (!g) return;
-  const bezit = S.game.gekocht.includes(id);
-  if (g.kleur && bezit) { S.kleur = g.kleur; }
-  else if (g.herhaal) { if (S.wanted <= 0 || S.game.munten < g.prijs) return; S.game.munten -= g.prijs; S.wanted = id === "spuit" ? 0 : S.wanted - 1; Stad.zetWanted(S.wanted); }
-  else { if (bezit || S.game.munten < g.prijs) return; S.game.munten -= g.prijs; S.game.gekocht.push(id); if (g.kleur) S.kleur = g.kleur; }
-  updateHud(); tekenGarage(); bewaar(); Stad.autoBijwerken();
-}
 
 /* =============================================================
    EINDBAAS-TOETS

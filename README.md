@@ -72,3 +72,10 @@ Toetsen: pijltjes/WASD, spatie = handrem, C = camera, H = toeter, R = radio, M =
 ## Online zetten
 
 GitHub → **Settings** → **Pages** → *Deploy from a branch* → **main** en **/ (root)**.
+
+## Nieuw: pimp je auto, politie en straf
+
+- **Garage & Winkel** (`gta-garage.js`): munten uitgeven aan andere auto's (sportwagen is sneller), lak, velgen, monsterbanden, spoiler, stickers, neon onder de auto, zwaailicht, race-uitlaat met vlammen, nitro (Shift), toeters en radiozenders. Met 👀 draait de camera om je auto.
+- **Politie-patrouilles** rijden altijd rond. Foute deal, keihard langs de politie (flitser), een politieauto rammen of over de stoep racen = Wanted-ster.
+- **5 seconden straf (stilstaan):** botsen, iemand aanrijden of door rood rijden.
+- **Pijltje boven de auto** aan/uit met 🧭 of P.
