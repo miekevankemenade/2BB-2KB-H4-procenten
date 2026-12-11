@@ -80,6 +80,9 @@ canvas#stadCanvas{aspect-ratio:4/3!important;cursor:pointer}
 .h3d-straf b{display:block;font-family:'Anton','Oswald',sans-serif;font-weight:400;font-size:clamp(26px,5vw,46px);letter-spacing:2px;line-height:1.05}
 .h3d-straf span{display:block;font-family:'Oswald',sans-serif;font-size:clamp(14px,2.2vw,19px);margin-top:4px}
 .h3d-straf i{display:block;font-style:normal;font-size:12px;opacity:.85;margin-top:2px}
+.h3d-sirene{position:absolute;inset:0;pointer-events:none}
+.h3d-sirene.rood{box-shadow:inset 0 0 60px 12px rgba(255,30,30,.55)}
+.h3d-sirene.blauw{box-shadow:inset 0 0 60px 12px rgba(40,100,255,.55)}
 .h3d-flits{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}
 .h3d-flits.aan{animation:flitsAan .5s ease-out}
 @keyframes flitsAan{0%{opacity:.85}100%{opacity:0}}
@@ -126,6 +129,7 @@ const hudHtml = `
 <div class="h3d h3d-samen" id="h3dSamen" style="display:none"></div>
 <div class="h3d h3d-missie" id="h3dMissie"></div>
 <div class="h3d-flits" id="h3dFlits"></div>
+<div class="h3d-sirene" id="h3dSirene" style="display:none"></div>
 <div class="h3d-straf" id="h3dStraf"></div>
 <div class="h3d h3d-banner" id="h3dBanner"></div>
 <div class="h3d h3d-toast" id="h3dToast"></div>
@@ -1093,7 +1097,14 @@ function updateSpeler(dt) {
    ============================================================= */
 function maakPolitie() {
   let x, z, n = 0;
-  do { const p = plekOpWeg(); x = p.x; z = p.z; n++; } while (n < 40 && (Math.hypot(x - speler.x, z - speler.z) < 90 || Math.hypot(x - speler.x, z - speler.z) > 170));
+  // de politie duikt vlak achter je op (45–95 m), zodat je ze ziet aankomen
+  let beste = null;
+  for (; n < 80; n++) {
+    const p = plekOpWeg(), d = Math.hypot(p.x - speler.x, p.z - speler.z); if (d < 45 || d > 95) continue;
+    const achter = (p.x - speler.x) * Math.sin(speler.h) + (p.z - speler.z) * Math.cos(speler.h) < 0;
+    beste = p; if (achter) break;
+  }
+  if (!beste) { const p = plekOpWeg(); beste = p; } x = beste.x; z = beste.z;
   const a = maakAuto(0xf4f4f4, "politie", "sedan");
   const c = { ...a, politie: true, x, z, h: 0, v: 0, pad: [], padTijd: 0 };
   c.mesh.position.set(x, 0, z); politie.push(c);
@@ -1101,7 +1112,7 @@ function maakPolitie() {
 /* ---------------- patrouilles: politie die altijd door de stad rijdt ----------------
    Doe je iets fout (politieauto rammen, keihard langs de politie scheuren, over de stoep
    racen), dan krijg je een Wanted-ster en komt de politie op je af. */
-let overtredingWacht = 0, flitsWacht = 0;
+let overtredingWacht = 0, flitsWacht = 0, politieGemeld = false;
 /* ---------------- 5 seconden straf: stilstaan ----------------
    Iemand aanrijden, ergens tegenaan knallen of door rood rijden = 5 s stil. */
 const STRAF_SEC = 5;
@@ -1171,7 +1182,7 @@ function updatePatrouilles(dt) {
     const d = Math.hypot(speler.x - c.x, speler.z - c.z);
     if (wanted > 0 && tijd > politieStart) {                         // achtervolgen!
       c.padTijd -= dt; if (c.padTijd <= 0) { c.pad = d > 30 ? pad(c, speler, c.h) : []; c.padTijd = 0.8; }
-      rijPolitieAuto(c, speler, 27 + Math.min(wanted, 5), dt);
+      rijPolitieAuto(c, speler, (speler.max || 24) + 3 + Math.min(wanted, 5), dt);
       const aan = Math.floor(tijd * 8) % 2; c.zwaai.l1.material.color.setHex(aan ? 0x2a6bff : 0x0a1030); c.zwaai.l2.material.color.setHex(aan ? 0x0a1030 : 0x2a6bff);
     } else {                                                          // rustig rondrijden
       c.padTijd -= dt;
@@ -1186,9 +1197,9 @@ function updatePatrouilles(dt) {
   });
 }
 function flits() { const f = H("h3dFlits"); if (!f) return; f.classList.remove("aan"); void f.offsetWidth; f.classList.add("aan"); }
-function verwijderPolitie(alles) { while (politie.length > (alles ? 0 : Math.min(wanted, 4))) { const c = politie.pop(); scene.remove(c.mesh); } }
+function verwijderPolitie(alles) { while (politie.length > (alles ? 0 : (wanted > 0 ? Math.min(wanted + 1, 5) : 0))) { const c = politie.pop(); scene.remove(c.mesh); } }
 function updatePolitie(dt) {
-  const doelAantal = Math.min(wanted, 4);
+  const doelAantal = wanted > 0 ? Math.min(wanted + 1, 5) : 0;
   if (wanted > 0 && tijd > politieStart) while (politie.length < doelAantal) maakPolitie();
   if (politie.length > doelAantal) verwijderPolitie(false);
   let dichtbij = 999;
@@ -1199,7 +1210,7 @@ function updatePolitie(dt) {
     let doel = c.pad[0] || speler; if (c.pad.length && Math.hypot(doel.x - c.x, doel.z - c.z) < 6) { c.pad.shift(); doel = c.pad[0] || speler; }
     const diff = hoekVerschil(Math.atan2(doel.x - c.x, doel.z - c.z), c.h);
     c.h += klem(diff * 3, -2.4, 2.4) * dt;
-    const max = 27 + Math.min(wanted, 5), doelV = d < 6 ? 2 : Math.abs(diff) > 0.9 ? 9 : max;
+    const max = (speler.max || 24) + 3 + Math.min(wanted, 5), doelV = d < 6 ? 2 : Math.abs(diff) > 0.9 ? 9 : max;
     c.v += klem(doelV - c.v, -40 * dt, 26 * dt);
     c.x += Math.sin(c.h) * c.v * dt; c.z += Math.cos(c.h) * c.v * dt;
     if (botsUit(c, 2.2)) c.v *= 0.6;
@@ -1212,9 +1223,12 @@ function updatePolitie(dt) {
   if (wanted > 0 && (politie.length || tijd > politieStart)) {
     if (dichtbij < 6 && Math.abs(speler.v) < 5) { bustTeller += dt; if (bustTeller > 1.5) gepaktDoorPolitie(); }
     else bustTeller = Math.max(0, bustTeller - dt);
-    if (dichtbij > 75) { ontsnapTeller += dt; if (ontsnapTeller > 10) { ontsnapTeller = 0; Geluid.ontsnapt(); banner("Ze zijn je kwijt", "Eén Wanted-ster minder", "#fff", 2200); if (window.Spel) Spel.ontsnapt(); } }
+    if (dichtbij > 110) { ontsnapTeller += dt; if (ontsnapTeller > 12) { ontsnapTeller = 0; Geluid.ontsnapt(); banner("Ze zijn je kwijt", "Eén Wanted-ster minder", "#fff", 2200); if (window.Spel) Spel.ontsnapt(); } }
     else ontsnapTeller = 0;
   } else { bustTeller = 0; ontsnapTeller = 0; }
+  const rand = H("h3dSirene"); if (rand) { const aan = wanted > 0 && dichtbij < 70; rand.style.display = aan ? "block" : "none"; if (aan) rand.className = "h3d-sirene " + (Math.floor(tijd * 4) % 2 ? "rood" : "blauw"); }
+  if (wanted > 0 && dichtbij < 70 && !politieGemeld) { politieGemeld = true; toast("🚓 De politie zit achter je aan! Rijd weg of ga naar SPUIT & WIS.", 2600); }
+  if (wanted === 0) politieGemeld = false;
   return politie.length || (wanted > 0 && tijd > politieStart) ? klem(1 - dichtbij / 160, 0.15, 1) : 0;
 }
 function gepaktDoorPolitie() {
@@ -1797,7 +1811,7 @@ window.Stad = {
   alarm(aantal, tekst) {
     wanted = aantal; Geluid.alarm(); Samen.zend(mijnInfoVeilig());
     if (!THREE_OK) return;
-    politieStart = tijd + 3; ontsnapTeller = 0;
+    politieStart = tijd + 0.8; ontsnapTeller = 0;
     toast((tekst || "🚨 Foute deal!") + " De politie komt eraan! Rijd weg, of ga naar SPUIT & WIS (groene € op de kaart).", 3800);
   },
   zetWanted(aantal) { wanted = aantal; if (wanted === 0 && THREE_OK && scene) verwijderPolitie(true); },
@@ -1805,6 +1819,7 @@ window.Stad = {
   toetsKlaar() { Samen.zend({ t: "e", e: "toets" }); },
   autoBijwerken(toon) { if (THREE_OK && scene) { stelAutoIn(); if (toon) showroom = 4; } Samen.zend(mijnInfoVeilig()); },
   get straf() { return strafTijd; },
+  get politieAfstand() { return politie.concat(patrouilles).map(c => Math.round(Math.hypot(c.x - speler.x, c.z - speler.z))); },
   toast(tekst) { toast(tekst, 2200); },
   toeter() { toeter(); },
   strafTest(reden) { strafWacht = 0; straf(reden || "test"); },
