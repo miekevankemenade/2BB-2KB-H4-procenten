@@ -372,5 +372,99 @@ function toonGokRedenen(r){
 }
 </script>
 <script src="docent-extra.js"></script>
+<!-- MIJN KLASSEN: begin. Plak dit blok direct voor </body> in elke docent.html. -->
+<style>
+#mkKaart{border-color:var(--roze)}
+#mkKaart h3{margin:0 0 6px;color:var(--paars)}
+.mk-lijst{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.mk-klas{display:inline-flex;align-items:center;gap:6px;border:2px solid var(--lijn);border-radius:20px;padding:6px 12px;cursor:pointer;font-weight:600;background:#fff;user-select:none}
+.mk-klas.aan{border-color:var(--paars);background:#F1E6FA;color:var(--paars)}
+.mk-klas small{color:var(--zacht);font-weight:500}
+.mk-klas input{width:16px;height:16px}
+.mk-pil{display:inline-block;background:#F1E6FA;color:var(--paars);border-radius:10px;padding:2px 10px;margin:2px 4px 2px 0;font-weight:700;font-size:14px}
+.mk-let{background:#fff4d6;border-radius:12px;padding:10px 14px;font-weight:600;margin:8px 0}
+#mkDocenten td{white-space:normal}
+</style>
+<script>
+(() => {
+  const dash = document.getElementById('dash');
+  if (!dash || typeof db === 'undefined') return;
+  const norm = t => String(t || '').replace(/[^A-Za-z0-9]/g, '').toUpperCase().slice(0, 40);
+  const e = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  let mijnEmail = '', beheerder = false, mijn = new Set(), alle = [], open = false, gestart = false;
+
+  const kaart = document.createElement('div');
+  kaart.className = 'kaart'; kaart.id = 'mkKaart';
+  dash.insertBefore(kaart, dash.firstChild);
+
+  async function start(){
+    if (gestart || dash.hidden || !db) return; gestart = true;
+    const {data: {session}} = await db.auth.getSession(); if (!session) return;
+    mijnEmail = session.user.email.toLowerCase();
+    const r1 = await db.from('docenten').select('*').maybeSingle();
+    beheerder = !!(r1.data && r1.data.beheerder);
+    const r2 = await db.from('docent_klassen').select('klas').eq('email', mijnEmail);
+    const r3 = await db.rpc('alle_klassen');
+    if (r2.error || r3.error){ kaart.innerHTML = '<h3>Mijn klassen</h3><div class="mk-let">Klassen kiezen werkt nog niet: ' + e((r2.error || r3.error).message) + '</div>'; return; }
+    mijn = new Set(r2.data.map(r => r.klas));
+    alle = r3.data;
+    open = !beheerder && !mijn.size;
+    teken();
+  }
+
+  function teken(){
+    const gekozen = [...mijn].sort();
+    let h = '<h3>Mijn klassen</h3>';
+    if (beheerder) h += '<p style="margin:0">Jij bent <b>beheerder</b>.<br>Je ziet de leerlingen van <b>alle klassen</b>.</p>';
+    else if (!gekozen.length) h += '<div class="mk-let">Kies eerst de klassen waar je les aan geeft.<br>Daarna zie je de resultaten van die leerlingen.</div>';
+    else h += '<p style="margin:0">Je ziet alleen leerlingen uit: ' + gekozen.map(k => '<span class="mk-pil">' + e(k) + '</span>').join('') + '</p>';
+    if (!open){
+      h += '<div class="rij"><button class="licht" id="mkOpen">' + (beheerder ? 'Docenten en klassen bekijken' : 'Klassen wijzigen') + '</button></div>';
+      kaart.innerHTML = h; kaart.querySelector('#mkOpen').onclick = () => { open = true; teken(); }; return;
+    }
+    const namen = [...new Set(alle.map(k => k.klas).concat(gekozen))].sort((a, b) => a.localeCompare(b, 'nl', {numeric: true}));
+    const aantal = Object.fromEntries(alle.map(k => [k.klas, k.leerlingen]));
+    h += '<p style="margin:12px 0 0">Klik op je klassen.<br>Het getal is het aantal leerlingen dat de klas zo heeft ingevuld.</p>';
+    h += '<div class="mk-lijst">' + namen.map(k => `<label class="mk-klas ${mijn.has(k) ? 'aan' : ''}"><input type="checkbox" value="${e(k)}" ${mijn.has(k) ? 'checked' : ''}>${e(k)} <small>${aantal[k] || 0}</small></label>`).join('') + '</div>';
+    h += '<div class="rij"><label for="mkNieuw">Klas staat er niet bij?</label><input id="mkNieuw" placeholder="bijv. N2A" style="width:140px"><button class="licht" id="mkErbij">Toevoegen</button></div>';
+    h += '<div class="rij"><button id="mkOpslaan">Opslaan</button>' + (gekozen.length || beheerder ? '<button class="licht" id="mkDicht">Sluiten</button>' : '') + '</div><div class="melding" id="mkMelding"></div>';
+    h += '<p style="font-size:13px;color:var(--zacht);margin:8px 0 0">Hoofdletters, spaties en streepjes tellen niet mee: n2a, N2A en N-2a zijn dezelfde klas.<br>Je keuze geldt in alle wiskunde-apps.</p>';
+    if (beheerder) h += '<h3 style="margin-top:18px">Docenten</h3><div class="tw"><table id="mkDocenten"><thead><tr><th>Docent</th><th>Account</th><th>Klassen</th></tr></thead><tbody><tr><td colspan="3">Laden…</td></tr></tbody></table></div>';
+    kaart.innerHTML = h;
+    kaart.querySelectorAll('.mk-klas input').forEach(i => i.onchange = () => i.parentElement.classList.toggle('aan', i.checked));
+    kaart.querySelector('#mkErbij').onclick = () => {
+      const k = norm(kaart.querySelector('#mkNieuw').value); if (!k) return;
+      if (!alle.some(a => a.klas === k)) alle.push({klas: k, leerlingen: 0});
+      const nu = new Set([...kaart.querySelectorAll('.mk-klas input:checked')].map(i => i.value)); nu.add(k);
+      const oud = mijn; mijn = nu; teken(); mijn = oud;
+    };
+    const dicht = kaart.querySelector('#mkDicht'); if (dicht) dicht.onclick = () => { open = false; teken(); };
+    kaart.querySelector('#mkOpslaan').onclick = opslaan;
+    if (beheerder) docenten();
+  }
+
+  async function opslaan(){
+    const m = kaart.querySelector('#mkMelding');
+    const nu = new Set([...kaart.querySelectorAll('.mk-klas input:checked')].map(i => norm(i.value)).filter(Boolean));
+    const weg = [...mijn].filter(k => !nu.has(k)), erbij = [...nu].filter(k => !mijn.has(k));
+    m.style.color = ''; m.textContent = 'Opslaan…';
+    if (weg.length){ const {error} = await db.from('docent_klassen').delete().eq('email', mijnEmail).in('klas', weg); if (error){ m.style.color = 'var(--fout)'; m.textContent = 'Opslaan lukte niet: ' + error.message; return; } }
+    if (erbij.length){ const {error} = await db.from('docent_klassen').insert(erbij.map(klas => ({email: mijnEmail, klas}))); if (error){ m.style.color = 'var(--fout)'; m.textContent = 'Opslaan lukte niet: ' + error.message; return; } }
+    m.style.color = 'var(--goed)'; m.textContent = 'Opgeslagen. De resultaten worden opnieuw geladen…';
+    setTimeout(() => location.reload(), 700);
+  }
+
+  async function docenten(){
+    const {data, error} = await db.rpc('docenten_overzicht');
+    const tb = kaart.querySelector('#mkDocenten tbody'); if (!tb) return;
+    if (error){ tb.innerHTML = '<tr><td colspan="3">Laden mislukt: ' + e(error.message) + '</td></tr>'; return; }
+    tb.innerHTML = data.map(d => `<tr><td>${e(d.email)}${d.beheerder ? ' <span class="mk-pil">beheerder</span>' : ''}</td><td>${d.account ? 'ja' : '<span style="color:var(--fout)">nog niet aangemaakt</span>'}</td><td>${d.beheerder ? 'alle klassen' : d.klassen.length ? d.klassen.map(k => '<span class="mk-pil">' + e(k) + '</span>').join('') : '<span style="color:var(--zacht)">nog geen klassen gekozen</span>'}</td></tr>`).join('');
+  }
+
+  new MutationObserver(start).observe(dash, {attributes: true, attributeFilter: ['hidden']});
+  start();
+})();
+</script>
+<!-- MIJN KLASSEN: einde -->
 </body>
 </html>
