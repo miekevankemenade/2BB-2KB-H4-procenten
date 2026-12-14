@@ -259,8 +259,9 @@ function controleerTank() {
     t.gemaakt++; t.goed++; if (eersteKeer) t.inEens++;
     const s = t.soort[q.soort] = t.soort[q.soort] || { gemaakt: 0, goed: 0, inEens: 0 }; s.gemaakt++; s.goed++; if (eersteKeer) s.inEens++;
     logTank(q, inv, true, ber);
+    const telt = tankModus === "winkel", munt = vraagGemaakt(telt ? "winkelsom" : "energie", eersteKeer, telt);
     fb.className = "feedback goed";
-    fb.innerHTML = `✅ <strong>Goed! +${erbij}% energie.</strong> ${esc(q.uitleg)}`;
+    fb.innerHTML = `✅ <strong>Goed! +${erbij}% energie.</strong>${muntTekst(munt, telt)} ${esc(q.uitleg)}`;
     if (window.Stad) Stad.energieBijgewerkt(erbij);
     updateHud(); bewaar();
     const vol = S.energie >= 100;

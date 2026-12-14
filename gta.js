@@ -268,7 +268,7 @@ function nieuweStaat(naam, klas, niv, proef) {
     start: new Date().toISOString(), huidig: 0, items: {}, bezocht: {},
     game: { munten: 0, verdiend: 0, reeks: 0, beste: 0, badges: {}, gekocht: [], levels: {} },
     wanted: 0, bespaard: 0, kleur: "#F8FAFC", auto: null,
-    aantalVragen: MISSIES.length, aantalToets: 12, toetsKlaar: false, toetsOpgeslagen: false
+    aantalVragen: 60, vragenDoel: 60, vragen: { totaal: 0, inEens: 0, soort: {} }, aantalToets: 12, toetsKlaar: false, toetsOpgeslagen: false
   };
 }
 const N = () => (S && S.niveau) || "b";
@@ -393,6 +393,29 @@ const huidigOpen = () => wijkOpen(MISSIES[huidig].wijk);
 function eersteOpen() { const i = MISSIES.findIndex(m => wijkOpen(m.wijk) && !afgerond(m)); return i < 0 ? 0 : i; }
 const opgelostAantal = () => MISSIES.filter(m => S.items[m.id] && S.items[m.id].opgelost).length;
 const TOETS_NODIG = 18;
+/* =============================================================
+   60 VRAGEN: elke leerling maakt minstens 60 vragen in de missies.
+   Elke goede vraag levert munten op (in één keer goed: +5 🪙, anders +2 🪙).
+   Energie- en checkpointvragen geven ook munten (+3 / +1), maar tellen niet mee voor de 60.
+   De eindtoets gaat pas open als de 60 vragen gemaakt zijn.
+   ============================================================= */
+const VRAGEN_DOEL = 60;
+function vraagGemaakt(soort, eersteKeer, telt) {
+  if (!S) return 0;
+  if (!S.vragen) S.vragen = { totaal: 0, inEens: 0, soort: {} };
+  const munt = telt ? (eersteKeer ? 5 : 2) : (eersteKeer ? 3 : 1);
+  S.game.munten += munt; S.game.verdiend += munt; S.game.vraagMunten = (S.game.vraagMunten || 0) + munt;
+  if (telt) {
+    S.vragen.totaal++; if (eersteKeer) S.vragen.inEens++; S.vragen.soort[soort] = (S.vragen.soort[soort] || 0) + 1;
+    if (S.vragen.totaal === VRAGEN_DOEL && !S.proef && window.Stad && Stad.toast) Stad.toast("🏆 60 vragen gemaakt! De Eindbaas-toets is open.");
+  }
+  updateHud(); if (typeof tekenTabs === "function" && telt) tekenTabs();
+  return munt;
+}
+const vragenAantal = () => (S && S.vragen ? S.vragen.totaal : 0);
+const toetsOpen = () => !!S && (S.proef || vragenAantal() >= VRAGEN_DOEL || S.toetsKlaar);
+const muntTekst = (munt, telt) => ` <span class="munt-erbij">+${munt} 🪙</span>${telt ? ` <span class="klein">· 📝 ${vragenAantal()}/${VRAGEN_DOEL} vragen</span>` : ""}`;
+
 
 function tekenTabs() {
   $("wijkTabs").innerHTML = WIJKEN.map(w => {
@@ -400,9 +423,9 @@ function tekenTabs() {
     const open = wijkOpen(w.id), act = MISSIES[huidig].wijk === w.id;
     return `<button class="tab-btn ${act ? "actief" : ""}" ${open ? "" : "disabled"} onclick="kiesWijk(${w.id})" title="${esc(w.sub)}">${open ? "" : "🔒 "}${esc(w.naam)} · ${af}/6</button>`;
   }).join("");
-  const kan = S.proef || opgelostAantal() >= TOETS_NODIG || S.toetsKlaar;
+  const kan = toetsOpen();
   const b = $("btnEindtoets");
-  b.textContent = S.toetsKlaar ? "🏆 Eindtoets (ingeleverd)" : kan ? "🏆 Eindtoets (open!)" : `🔒 Eindtoets (${opgelostAantal()}/${TOETS_NODIG} missies goed)`;
+  b.textContent = S.toetsKlaar ? "🏆 Eindtoets (ingeleverd)" : kan ? "🏆 Eindtoets (open!)" : `🔒 Eindtoets (${vragenAantal()}/${VRAGEN_DOEL} vragen)`;
   b.disabled = !kan;
 }
 function kiesWijk(w) {
@@ -501,13 +524,14 @@ function controleerAntwoord() {
     const optijd = timerEind && Date.now() <= timerEind;
     if (optijd) munt += 10;
     S.game.munten += munt; S.game.verdiend += munt;
+    const vraagMunt = vraagGemaakt("hoofdvraag", fouten === 0 && !x.hint, true);
     S.game.reeks = fouten === 0 ? S.game.reeks + 1 : 0; S.game.beste = Math.max(S.game.beste, S.game.reeks);
     const prijzen = winkelsVan(m).map(prijsVan);
     S.bespaard = r2((S.bespaard || 0) + Math.max(...prijzen) - goedAntw);
     badges(m);
     timerEind = 0;
     fb.className = "feedback goed";
-    fb.innerHTML = `✅ <strong>Deal gekocht voor ${eur(goedAntw)}!</strong> +${x.punten} punten · +${munt} 🪙${optijd ? " (tijdbonus!)" : ""}`;
+    fb.innerHTML = `✅ <strong>Deal gekocht voor ${eur(goedAntw)}!</strong> +${x.punten} punten · +${munt + vraagMunt} 🪙${optijd ? " (tijdbonus!)" : ""} <span class="klein">· 📝 ${vragenAantal()}/${VRAGEN_DOEL} vragen</span>`;
     toonGoedUitleg(m, x, false); toonStappen();
     $("naMissie").style.display = "block";
     Stad.geslaagd(munt, m.nr);
@@ -599,7 +623,7 @@ function volgendeMissie() {
   else if (ergens >= 0) huidig = ergens;
   else if (huidig < MISSIES.length - 1 && wijkOpen(MISSIES[huidig + 1].wijk)) huidig++;
   toonMissie(); tekenTabs(); updateHud(); bewaar();
-  if (!S.proef && opgelostAantal() >= TOETS_NODIG && !S.toetsKlaar && !S.toetsMelding) {
+  if (!S.proef && vragenAantal() >= VRAGEN_DOEL && !S.toetsKlaar && !S.toetsMelding) {
     S.toetsMelding = true;
     const fb = $("feedbackBox"); fb.className = "feedback goed";
     fb.innerHTML = "🏆 <strong>De Eindbaas-toets is open!</strong> Klik bovenaan op Eindtoets als je er klaar voor bent.";
@@ -610,6 +634,7 @@ function updateHud() {
   $("hudLeerling").textContent = "👤 " + S.naam + (S.klas ? " · " + S.klas : "") + (S.niveau === "k" ? " · Kader" : " · Basis");
   $("hudBudget").textContent = "💵 Bespaard " + eur(S.bespaard || 0);
   $("hudMunten").textContent = "🪙 " + S.game.munten;
+  $("hudVragen").textContent = `📝 ${vragenAantal()}/${VRAGEN_DOEL} vragen`; $("hudVragen").classList.toggle("klaar", vragenAantal() >= VRAGEN_DOEL);
   const pt = MISSIES.reduce((t, m) => t + ((S.items[m.id] && S.items[m.id].punten) || 0), 0);
   $("hudPunten").textContent = `⭐ ${pt} pt`;
   $("hudWanted").textContent = `🚨 Wanted ${S.wanted || 0}/5`;
@@ -718,7 +743,7 @@ document.querySelectorAll(".modal-bg").forEach(b => b.addEventListener("click", 
 let toetsStart = 0;
 const toetsVragen = () => TOETS[N()].map((v, i) => ({ id: "T" + (i + 1), nr: i + 1, context: v[0], vraag: v[1], antwoord: v[2] }));
 function openEindtoets() {
-  if (!(S.proef || opgelostAantal() >= TOETS_NODIG || S.toetsKlaar)) return;
+  if (!toetsOpen()) return;
   bewaarTijd();
   $("schermSpel").classList.add("hidden"); $("schermToets").classList.remove("hidden");
   toetsStart = Date.now(); zetRekenmachine("rmPlekToets"); tekenToets(); scrollTo(0, 0);
@@ -789,6 +814,7 @@ function exportTekst() {
     `GTA Prijsjacht – ${MODULE}`,
     `Leerling: ${S.naam}`, `Klas: ${S.klas || "-"}`, `Niveau: ${S.niveau === "k" ? "2 Kader (2KB)" : "2 Basis (2BB)"}`,
     `Code: ${S.code || "-"}`, `Datum: ${new Date().toLocaleString("nl-NL")}`, "",
+    `Vragen gemaakt: ${vragenAantal()} van ${VRAGEN_DOEL} (${(S.vragen && S.vragen.inEens) || 0} in één keer goed)`,
     `Missies gehaald: ${opgelostAantal()} van ${MISSIES.length}`,
     `Punten missies: ${MISSIES.reduce((t, m) => t + ((S.items[m.id] && S.items[m.id].punten) || 0), 0)} van ${MISSIES.length * 2}`,
     `Bespaard: ${eur(S.bespaard || 0)} · Munten: ${S.game.munten}`, ""

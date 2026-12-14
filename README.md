@@ -79,3 +79,10 @@ GitHub → **Settings** → **Pages** → *Deploy from a branch* → **main** en
 - **Politie-patrouilles** rijden altijd rond. Foute deal, keihard langs de politie (flitser), een politieauto rammen of over de stoep racen = Wanted-ster.
 - **5 seconden straf (stilstaan):** botsen, iemand aanrijden of door rood rijden.
 - **Pijltje boven de auto** aan/uit met 🧭 of P.
+
+## 60 vragen per leerling
+- Elke leerling moet **60 vragen** maken in de missies. De teller staat bovenin (📝 23/60); op docent.html staat hij in de kolom "Opdrachten af".
+- Wat meetelt: klas 1 alle opdrachten in de missies (rijden naar een punt en vragen beantwoorden; de 20 missies samen hebben er minstens 64). Klas 2: de verplichte som bij elke winkel en de hoofdvraag van elke missie (4 per missie).
+- Energie- en checkpointvragen tellen niet mee voor de 60.
+- **De eindtoets gaat pas open na 60 vragen.**
+- **Munten per goed antwoord:** missievraag in één keer goed +5 🪙, anders +2 🪙; energie- of checkpointvraag +3 / +1 🪙. Daarbovenop blijft de missiebeloning.

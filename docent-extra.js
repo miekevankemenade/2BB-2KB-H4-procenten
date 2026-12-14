@@ -30,7 +30,8 @@ function samenvatting(d){
   const tGoed = toets.filter(([, x]) => x.toetsGoed).length, tTot = d.aantalToets || toets.length;
   return {
     routes: Object.entries(d.route || {}).sort().map(([sec, r]) => ({level: sec.replace(/\D/g, ''), r, punten: (d.routePunten || {})[sec] || ''})),
-    af: opdr.filter(([, x]) => x.opgelost).length, totaal: d.aantalVragen || null,
+    af: d.app === 'gta' && d.vragen ? d.vragen.totaal : opdr.filter(([, x]) => x.opgelost).length,
+    totaal: d.app === 'gta' && d.vragen ? (d.vragenDoel || 60) : (d.aantalVragen || null),
     uitlegKlaar: uitleg.filter(([, x]) => x.uitlegKlaar).length, uitlegTot: uitleg.length, uitlegFout: uitleg.reduce((a, [, x]) => a + (x.uitlegFout || 0), 0),
     hints: opdr.reduce((a, [, x]) => a + (x.hint || 0), 0), hulp: opdr.reduce((a, [, x]) => a + (x.hulpPi || 0), 0),
     munten: g.munten || 0, verdiend: g.verdiend || 0, beste: g.beste || 0, badges: Object.keys(g.badges || {}), gekocht: g.gekocht || [], levels: g.levels || {},
