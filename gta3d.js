@@ -166,7 +166,7 @@ function banner(t, sub, kleur, ms = 2800) {
    GELUID (zelf gemaakt met WebAudio)
    ============================================================= */
 const Geluid = (() => {
-  let ac = null, master, motor, motor2, motorGain, motorFilter, sirOsc, sirGain, gierGain, ruis;
+  let ac = null, radioBus = null, master, motor, motor2, motorGain, motorFilter, sirOsc, sirGain, gierGain, ruis;
   let aan = true, radioAan = false, volgendeTel = 0, tel = 0, zender = "pi", motorKeer = 1, motorVol = 1;
   /* radiozenders: tempo, baslijn, melodie en klankkleur */
   const ZENDERS = {
@@ -180,6 +180,8 @@ const Geluid = (() => {
     if (ac || !(window.AudioContext || window.webkitAudioContext)) return;
     try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; }
     master = ac.createGain(); master.gain.value = aan ? 0.6 : 0; master.connect(ac.destination);
+    radioBus = ac.createGain(); radioBus.gain.value = 1.6; radioBus.connect(master);
+    if (ac.state === "suspended") ac.resume().catch(() => {});
     ruis = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = ruis.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     motorFilter = ac.createBiquadFilter(); motorFilter.type = "lowpass"; motorFilter.frequency.value = 500;
     motorGain = ac.createGain(); motorGain.gain.value = 0; motorFilter.connect(motorGain); motorGain.connect(master);
@@ -190,16 +192,18 @@ const Geluid = (() => {
     const g = ac.createBufferSource(); g.buffer = ruis; g.loop = true; const bp = ac.createBiquadFilter(); bp.type = "bandpass"; bp.frequency.value = 2400; bp.Q.value = 3;
     gierGain = ac.createGain(); gierGain.gain.value = 0; g.connect(bp); bp.connect(gierGain); gierGain.connect(master); g.start();
   }
-  function toon(freq, duur, type = "square", vol = 0.15, start = 0, glijNaar) {
-    if (!ac) return; const t = ac.currentTime + start, o = ac.createOscillator(), gg = ac.createGain();
+  function toon(freq, duur, type = "square", vol = 0.15, start = 0, glijNaar, uit) {
+    if (!ac) return; const t = ac.currentTime + Math.max(0, start), o = ac.createOscillator(), gg = ac.createGain();
     o.type = type; o.frequency.setValueAtTime(freq, t); if (glijNaar) o.frequency.exponentialRampToValueAtTime(glijNaar, t + duur);
-    gg.gain.setValueAtTime(Math.max(0.0011, vol), t); gg.gain.exponentialRampToValueAtTime(0.001, t + duur); o.connect(gg); gg.connect(master); o.start(t); o.stop(t + duur + 0.05);
+    gg.gain.setValueAtTime(Math.max(0.0011, vol), t); gg.gain.exponentialRampToValueAtTime(0.001, t + duur); o.connect(gg); gg.connect(uit || master); o.start(t); o.stop(t + duur + 0.05);
   }
-  function knal(vol = 0.5, duur = 0.3, freq = 900, start = 0) {
-    if (!ac) return; const t = ac.currentTime + start, s = ac.createBufferSource(), f = ac.createBiquadFilter(), gg = ac.createGain();
+  function knal(vol = 0.5, duur = 0.3, freq = 900, start = 0, uit) {
+    if (!ac) return; const t = ac.currentTime + Math.max(0, start), s = ac.createBufferSource(), f = ac.createBiquadFilter(), gg = ac.createGain();
     s.buffer = ruis; f.type = "lowpass"; f.frequency.value = freq; gg.gain.setValueAtTime(vol, t); gg.gain.exponentialRampToValueAtTime(0.001, t + duur);
-    s.connect(f); f.connect(gg); gg.connect(master); s.start(t); s.stop(t + duur + 0.05);
+    s.connect(f); f.connect(gg); gg.connect(uit || master); s.start(t); s.stop(t + duur + 0.05);
   }
+  /* geluid aanzetten bij de eerste klik of toets (browsers starten het geluid pas na een klik) */
+  ["pointerdown", "keydown", "touchstart"].forEach(ev => addEventListener(ev, () => { if (ac && ac.state === "suspended") ac.resume().catch(() => {}); }, { passive: true }));
   return {
     init, get aan() { return aan; }, get radio() { return radioAan; },
     zet(a) { aan = a; try { localStorage.setItem("gta-geluid", a ? "aan" : "uit"); } catch (e) {} if (master) master.gain.value = a ? 0.6 : 0; },
@@ -212,15 +216,20 @@ const Geluid = (() => {
       sirGain.gain.setTargetAtTime(actief ? sirene * 0.07 : 0, t, 0.15);
       sirOsc.frequency.setValueAtTime((Math.floor(t * 2) % 2) ? 920 : 660, t);
       gierGain.gain.setTargetAtTime(actief ? gier * 0.12 : 0, t, 0.05);
-      if (radioAan && actief) {
+      if (radioAan) {                                                   // de radio speelt ook door als het spel even pauzeert
+        if (ac.state === "suspended") ac.resume().catch(() => {});
+        radioBus.gain.setTargetAtTime(actief ? 1.6 : 0.9, t, 0.2);
         const Z = ZENDERS[zender], stap = 60 / Z.bpm / 2, bas = Z.bas;
         while (volgendeTel < t + 0.2) {
           const s = volgendeTel - t, n = tel % 16;
-          if (n % 4 === 0) toon(110, 0.18, "sine", 0.35 * Z.kick, s, 40);
-          if (n % 4 === 2) knal(0.08 * Z.hat, 0.05, 8000, s);
-          if (n % 8 === 4) knal(0.18 * Z.kick, 0.12, 2500, s);
-          if (n % 2 === 0) toon(bas[(tel >> 1) % 8], stap * 1.8, Z.golf, Z.golf === "sine" ? 0.09 : 0.045, s);
-          if (n === 0 || n === 6 || n === 11) toon(Z.mel[(tel >> 4) % 4], zender === "chill" ? 0.5 : 0.12, "triangle", 0.05, s);
+          const R = radioBus;
+          if (n % 4 === 0) toon(120, 0.2, "sine", 0.45 * Z.kick, s, 45, R);
+          if (n % 2 === 1) knal(0.06 * Z.hat, 0.04, 9000, s, R);
+          if (n % 8 === 4) knal(0.22 * Z.kick, 0.14, 2500, s, R);
+          if (n % 2 === 0) toon(bas[(tel >> 1) % 8], stap * 1.8, Z.golf, Z.golf === "sine" ? 0.16 : 0.07, s, null, R);
+          if (n % 2 === 0) toon(bas[(tel >> 1) % 8] * 2, stap * 1.6, "sawtooth", 0.025, s, null, R);
+          const mel = Z.mel[((tel >> 2) + (tel >> 4)) % 4] * ((tel >> 5) % 2 ? 1.5 : 1);
+          if (n === 0 || n === 3 || n === 6 || n === 10 || n === 12) toon(mel, zender === "chill" ? 0.45 : 0.18, "triangle", 0.11, s, null, R);
           volgendeTel += stap; tel++;
         }
       } else volgendeTel = t + 0.05;
@@ -790,6 +799,14 @@ function zetVerkeer(c) {
   c.x = (c.asX ? c.pos : c.lijn) + rx * 4; c.z = (c.asX ? c.lijn : c.pos) + rz * 4;
   c.doelH = Math.atan2(dx, dz);
 }
+/* Een auto die te lang stilstaat (bijvoorbeeld in een file of na een botsing) verdwijnt en rijdt ergens anders verder */
+function verplaatsVerkeer(c) {
+  for (let n = 0; n < 30; n++) {
+    c.asX = rnd() < 0.5; c.lijn = kies(LIJNEN.slice(1, -1)); c.richting = rnd() < 0.5 ? 1 : -1; c.pos = tussen(-260, 260);
+    zetVerkeer(c); if (Math.hypot(c.x - speler.x, c.z - speler.z) > 130) break;
+  }
+  c.h = c.doelH; c.stil = 0; c.wacht = 0; c.mesh.position.set(c.x, 0, c.z); c.mesh.rotation.y = c.h;
+}
 function updateVerkeer(dt) {
   verkeer.forEach(c => {
     const { dx, dz } = richtingVan(c);
@@ -798,8 +815,8 @@ function updateVerkeer(dt) {
     if (!rem) for (const o of verkeer) if (o !== c && vooruit(o.x, o.z)) { rem = true; break; }
     if (!rem) for (const p of politie.concat(patrouilles)) if (vooruit(p.x, p.z)) { rem = true; break; }
     if (!rem) for (const p of Samen.peers.values()) if (p.auto && vooruit(p.rx, p.rz)) { rem = true; break; }
-    if (rem) { c.wacht += dt; if (c.wacht > 1.5 && c.toeter <= 0 && Math.hypot(speler.x - c.x, speler.z - c.z) < 14) { Geluid.toeter(0.7); c.toeter = 6; } }
-    else c.wacht = 0;
+    if (rem) { c.stil = (c.stil || 0) + dt; if (c.stil > 5) { verplaatsVerkeer(c); return; } c.wacht += dt; if (c.wacht > 1.5 && c.toeter <= 0 && Math.hypot(speler.x - c.x, speler.z - c.z) < 14) { Geluid.toeter(0.7); c.toeter = 6; } }
+    else { c.wacht = 0; c.stil = 0; }
     c.toeter -= dt;
     const snel = rem ? 0 : c.v, oud = c.pos;
     c.pos += c.richting * snel * dt;
@@ -1083,7 +1100,7 @@ function bouwSpelerAuto() {
   if (speler.mesh) { if (koplamp) speler.mesh.remove(koplamp, koplamp.target); scene.remove(speler.mesh); }
   const a = maakAuto(LAKKEN[k.lak] || LAKKEN.wit, "speler", typeOk);
   speler.mesh = a.mesh; speler.wielen = a.wielen; speler.verf = a.verf; speler.extra = a.extra; speler.type = typeOk;
-  const g = a.mesh, hoger = k.banden === "groot" ? t.r * 0.35 : 0;
+  const monster = k.banden === "monster", g = a.mesh, hoger = monster ? t.r * 1.5 : k.banden === "groot" ? t.r * 0.35 : 0, wielSchaal = monster ? 2.3 : 1.35;
   // lak: chroom glimt, mat is dof
   if (k.lak === "chroom") { a.verf.metalness = 1; a.verf.roughness = 0.06; }
   if (k.lak === "mat") { a.verf.metalness = 0.1; a.verf.roughness = 0.85; if (a.verf.clearcoat !== undefined) a.verf.clearcoat = 0; }
@@ -1091,7 +1108,7 @@ function bouwSpelerAuto() {
   const [vk, vgloed] = VELGEN[k.velg] || VELGEN.chroom;
   const vm = std({ color: LIN(vk), roughness: 0.25, metalness: vgloed ? 0.2 : 1, emissive: vgloed ? LIN(vk) : 0x000000, emissiveIntensity: vgloed ? 0.9 : 0 });
   g.children.forEach(c => { if (!a.wielen.includes(c)) c.position.y += hoger; });
-  a.wielen.forEach(w => { w.children[1].material = vm; if (hoger) { w.scale.setScalar(1.35); w.position.y = t.r * 1.35; w.position.x *= 1.06; } });
+  a.wielen.forEach(w => { w.children[1].material = vm; if (hoger) { w.scale.setScalar(wielSchaal); w.position.y = t.r * wielSchaal; w.position.x *= monster ? 1.35 : 1.06; } });
   // spoiler
   const ex = a.extra; ex.spoiler.forEach(s => s.visible = k.spoiler === "klein"); ex.streep.visible = k.sticker === "strepen";
   if (k.spoiler === "gt") {
@@ -1158,7 +1175,61 @@ function verbruik(afstand, energie) {
   if (nieuw > 20) bijnaGemeld = false;
   if (nieuw > 5) leegGemeld = false;
 }
+/* =============================================================
+   LOOPINGS 🌀 — rijd met vaart (minstens ±60 km/u) de looping in en je
+   auto gaat helemaal over de kop. Gelukt = +20 🪙.
+   ============================================================= */
+const LOOP_BONUS = 20, LOOP_R = 9;
+const LOOPINGS = [{ x: -70, z: 105 }, { x: 70, z: -105 }];
+let looping = null;
+function maakLoopings() {
+  const asfalt = std({ color: LIN(0x3a3d44), roughness: 0.8, side: THREE.DoubleSide }), neon = new THREE.MeshBasicMaterial({ color: 0x45EDFF, side: THREE.DoubleSide });
+  LOOPINGS.forEach(L => {
+    const g = new THREE.Group(), N = 72;
+    const band = (breed, mat, hoogte) => {
+      const pos = [], idx = [];
+      for (let i = 0; i <= N; i++) {
+        const a = i / N * Math.PI * 2, zij = -2.4 + 4.8 * i / N, z = LOOP_R * Math.sin(a), y = LOOP_R * (1 - Math.cos(a)) + hoogte;
+        const ny = Math.cos(a), nz = -Math.sin(a);                    // naar binnen gericht
+        const yy = y - (hoogte ? 0 : 0) , zz = z;
+        pos.push(zij - breed / 2, yy + ny * 0.02, zz + nz * 0.02, zij + breed / 2, yy + ny * 0.02, zz + nz * 0.02);
+        if (i) { const b = (i - 1) * 2; idx.push(b, b + 1, b + 2, b + 1, b + 3, b + 2); }
+      }
+      const geo = new THREE.BufferGeometry(); geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); geo.setIndex(idx); geo.computeVertexNormals();
+      return new THREE.Mesh(geo, mat);
+    };
+    g.add(band(6.4, asfalt, 0.05));
+    [-3.3, 3.3].forEach(dx => { const r = band(0.35, neon, 0.12); r.position.x = dx; g.add(r); });
+    [-1, 1].forEach(k => { const paal = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.3, LOOP_R * 2, 8), std({ color: LIN(0x444444) })); paal.position.set(k * 4.6, LOOP_R, 0); g.add(paal); });
+    const b = bord("🌀 LOOPING +" + LOOP_BONUS + " 🪙  ➜", "#000", "#45EDFF", 7, 1.6); b.position.set(0, LOOP_R * 2 + 2.5, 0); g.add(b);
+    g.position.set(L.x, 0, L.z); scene.add(g); L.wacht = 0;
+  });
+}
+function checkLooping(dt) {
+  LOOPINGS.forEach(L => {
+    L.wacht -= dt;
+    const ax = speler.x - L.x, az = speler.z - L.z;
+    if (!looping && Math.abs(ax) < 3.2 && az > -2 && az < 0.6 && Math.cos(speler.h) > 0.6) {
+      if (speler.v > 16) looping = { L, t: 0, v: speler.v, duur: Math.max(1.1, Math.PI * 2 * LOOP_R / speler.v) };
+      else if (speler.v > 3 && (L.melding || 0) < tijd) { L.melding = tijd + 4; toast("🌀 Te langzaam voor de looping! Neem een aanloop en geef vol gas.", 2400); }
+    }
+  });
+}
+function updateLooping(dt) {
+  const lp = looping; lp.t += dt / lp.duur;
+  const k = Math.min(1, lp.t), a = k * Math.PI * 2;
+  speler.x = lp.L.x - 2.4 + 4.8 * k; speler.z = lp.L.z + LOOP_R * Math.sin(a); speler.y = LOOP_R * (1 - Math.cos(a)) + 0.1;
+  speler.h = 0; speler.v = lp.v; speler.vx = 0; speler.vz = lp.v;
+  speler.mesh.position.set(speler.x, speler.y, speler.z); speler.mesh.rotation.set(-a, 0, 0);
+  if (k >= 1) {
+    looping = null; speler.y = 0; speler.mesh.rotation.set(0, 0, 0); speler.z = lp.L.z + 0.8;
+    if (lp.L.wacht <= 0) { lp.L.wacht = 15; banner("LOOPING!", "+" + LOOP_BONUS + " 🪙", "#45EDFF", 2200); Geluid.bezoek(); if (window.Spel) Spel.munt(LOOP_BONUS); }
+    else banner("LOOPING!", "", "#45EDFF", 1400);
+  }
+}
 function updateSpeler(dt) {
+  if (looping) { updateLooping(dt); return 1; }
+  checkLooping(dt);
   const energie = window.Spel && Spel.energie ? Spel.energie() : 100;
   nitroTijd = Math.max(0, nitroTijd - dt); nitroWacht = Math.max(0, nitroWacht - dt);
   const max = energie <= 0 ? 3 : (speler.max || 24) + (nitroTijd > 0 ? 14 : 0), gas = keys.up && strafTijd <= 0 ? 1 : 0, rem = keys.down && strafTijd <= 0 ? 1 : 0, handrem = keys.rem;
@@ -1343,6 +1414,8 @@ function updatePatrouilles(dt) {
       if (Math.hypot(c.doelPunt.x - c.x, c.doelPunt.z - c.z) < 10) c.doelPunt = plekOpWeg();
       if (c.padTijd <= 0) { c.pad = pad(c, c.doelPunt, c.h); c.padTijd = 3; }
       rijPolitieAuto(c, c.doelPunt, 13, dt);
+      c.stil = Math.abs(c.v) < 0.5 ? (c.stil || 0) + dt : 0;
+      if (c.stil > 6 && Math.hypot(c.x - speler.x, c.z - speler.z) > 25) { const p = plekOpWeg(); c.x = p.x; c.z = p.z; c.v = 0; c.pad = []; c.padTijd = 0; c.stil = 0; c.doelPunt = plekOpWeg(); }
       c.zwaai.l1.material.color.setHex(0x0a1030); c.zwaai.l2.material.color.setHex(0x0a1030);
       // flitser: keihard langs de politie
       if (d < 32 && Math.abs(speler.v) > 27 && flitsWacht <= 0) { flitsWacht = 15; flits(); overtreding("📸 Te hard gereden! De politie zag je."); }
@@ -1517,6 +1590,7 @@ function tekenMinikaart() {
   stip(GARAGE.x, GARAGE.z, "#72CC72", 8, "€");
   if (buit) stip(buit.x, buit.z, "#F0C000", 8, "💰");
   SCHANSEN.forEach(s => stip(s.x, s.z, "#ff6a00", 7, "🔥"));
+  LOOPINGS.forEach(s => stip(s.x, s.z, "#45EDFF", 7, "🌀"));
   if (cp) stip(cp.x, cp.z, "#3FA9F5", 8, "⚡");
   stip(BUREAU.x, BUREAU.z, "#2a6bff", 7, "P", "#fff");
   Samen.peers.forEach(p => { if (p.auto) stip(p.rx, p.rz, "#ffffff", 6, (p.info.n || "?")[0]); });
@@ -1683,13 +1757,13 @@ function updateCamera(dt) {
     showroom -= dt; const hk = tijd * 0.9;
     camera.position.set(speler.x + Math.sin(hk) * 8, speler.y + 2.6, speler.z + Math.cos(hk) * 8); camera.lookAt(speler.x, speler.y + 0.8, speler.z); return;
   }
-  if (camModus === 0) { const ver = 10 + Math.abs(speler.v) * 0.1; doel = new THREE.Vector3(speler.x - fx * ver, speler.y + 4.3 + Math.abs(speler.v) * 0.04, speler.z - fz * ver); kijk = new THREE.Vector3(speler.x + fx * 5, speler.y + 1.4, speler.z + fz * 5); }
+  if (camModus === 0) { const ver = 10.5; doel = new THREE.Vector3(speler.x - fx * ver, speler.y + 4.4, speler.z - fz * ver); /* camera blijft even ver weg, ook als je hard rijdt */ kijk = new THREE.Vector3(speler.x + fx * 5, speler.y + 1.4, speler.z + fz * 5); }
   else if (camModus === 1) { doel = new THREE.Vector3(speler.x, 70, speler.z + 18); kijk = new THREE.Vector3(speler.x, 0, speler.z); }
   else { doel = new THREE.Vector3(speler.x - fx * 4.3, speler.y + 2.1, speler.z - fz * 4.3); kijk = new THREE.Vector3(speler.x + fx * 10, speler.y + 1.3, speler.z + fz * 10); }
-  camera.position.lerp(doel, Math.min(1, dt * (camModus === 2 ? 14 : 5)));
+  camera.position.lerp(doel, Math.min(1, dt * (camModus === 2 ? 14 : 9)));
   if (camera.position.y < 0.8) camera.position.y = 0.8;
   camera.lookAt(kijk);
-  const fov = 60 + Math.min(10, Math.abs(speler.v) * 0.25); if (Math.abs(camera.fov - fov) > 0.1) { camera.fov += (fov - camera.fov) * Math.min(1, dt * 3); camera.updateProjectionMatrix(); }
+  const fov = 62; if (Math.abs(camera.fov - fov) > 0.1) { camera.fov += (fov - camera.fov) * Math.min(1, dt * 3); camera.updateProjectionMatrix(); }
 }
 
 /* ---------------- beeldkwaliteit ---------------- */
@@ -1976,7 +2050,7 @@ function bouw() {
   const pg = new THREE.ConeGeometry(0.75, 2.2, 3); pg.rotateX(Math.PI / 2);
   pijl = new THREE.Mesh(pg, new THREE.MeshBasicMaterial({ color: 0xA35EC9 })); scene.add(pijl);
   maakCheckpoint();
-  maakVerkeer(24); maakMensen(70); maakMuntjes(60); maakBuit(); maakSchansen(); maakRook(); maakRegen(); maakEffecten();
+  maakVerkeer(24); maakMensen(70); maakMuntjes(60); maakBuit(); maakSchansen(); maakRook(); maakRegen(); maakLoopings(); maakEffecten();
   maakOmgeving();
   zetKwaliteit(HOOG, true);
   grootte();

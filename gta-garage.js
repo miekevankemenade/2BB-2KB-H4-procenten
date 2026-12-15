@@ -20,6 +20,7 @@ const WINKEL = [
   { id: "auto-sedan", cat: "auto", naam: "Sedan", prijs: 40, icoon: "🚘", zet: { type: "sedan" }, info: "Snelheid ★★☆ · net iets sneller" },
   { id: "auto-suv", cat: "auto", naam: "Stoere SUV", prijs: 60, icoon: "🚐", zet: { type: "suv" }, info: "Snelheid ★★☆ · hoog en breed" },
   { id: "auto-busje", cat: "auto", naam: "Bezorgbusje", prijs: 50, icoon: "🚚", zet: { type: "busje" }, info: "Snelheid ★☆☆ · groot en grappig" },
+  { id: "auto-monster", cat: "auto", naam: "Monstertruck", prijs: 150, icoon: "🛻", zet: { type: "suv", banden: "monster", lak: "groen" }, info: "Snelheid ★★☆ · gigantische wielen!" },
   { id: "auto-sport", cat: "auto", naam: "Sportwagen", prijs: 120, icoon: "🏎️", zet: { type: "sport" }, info: "Snelheid ★★★ · de snelste!" },
 
   { id: "lak-wit", cat: "lak", naam: "Wit", prijs: 0, kleur: "#e8e8e8", zet: { lak: "wit" } },
@@ -40,7 +41,8 @@ const WINKEL = [
   { id: "velg-roze", cat: "wiel", naam: "Neon-roze velgen", prijs: 30, icoon: "🩷", zet: { velg: "roze" }, info: "Ze gloeien in het donker" },
   { id: "velg-blauw", cat: "wiel", naam: "Neon-blauwe velgen", prijs: 30, icoon: "🔵", zet: { velg: "blauw" }, info: "Ze gloeien in het donker" },
   { id: "band-normaal", cat: "wiel", naam: "Normale banden", prijs: 0, icoon: "🛞", zet: { banden: "normaal" } },
-  { id: "band-groot", cat: "wiel", naam: "Monster-banden", prijs: 45, icoon: "🛻", zet: { banden: "groot" }, info: "Grote stoere wielen, auto hoger" },
+  { id: "band-groot", cat: "wiel", naam: "Grote banden", prijs: 45, icoon: "🛻", zet: { banden: "groot" }, info: "Grote stoere wielen, auto hoger" },
+  { id: "band-monster", cat: "wiel", naam: "Monstertruck-wielen", prijs: 90, icoon: "🚜", zet: { banden: "monster" }, info: "Gigantische wielen: maak van elke auto een monstertruck!" },
 
   { id: "spoiler-geen", cat: "spoiler", naam: "Geen spoiler", prijs: 0, icoon: "➖", zet: { spoiler: "geen" } },
   { id: "spoiler-klein", cat: "spoiler", naam: "Kleine spoiler", prijs: 20, icoon: "🪽", zet: { spoiler: "klein" } },
