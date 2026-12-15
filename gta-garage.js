@@ -8,11 +8,11 @@
    ============================================================= */
 "use strict";
 
-const AUTO_START = { type: "hatch", lak: "wit", velg: "chroom", banden: "normaal", spoiler: "geen", sticker: "geen", neon: "", toeter: "normaal", radio: "pi", zwaai: false, uitlaat: false, nitro: false };
+const AUTO_START = { motor: "auto", type: "hatch", lak: "wit", velg: "chroom", banden: "normaal", spoiler: "geen", sticker: "geen", neon: "", toeter: "normaal", radio: "pi", zwaai: false, uitlaat: false, nitro: false };
 const WINKEL_CATS = [
   { id: "auto", naam: "🚗 Auto's" }, { id: "lak", naam: "🎨 Lak" }, { id: "wiel", naam: "🛞 Wielen" },
   { id: "spoiler", naam: "🪽 Spoiler" }, { id: "sticker", naam: "✨ Stickers" }, { id: "neon", naam: "💡 Neon" },
-  { id: "extra", naam: "🔥 Extra's" }, { id: "toeter", naam: "📯 Toeter" }, { id: "radio", naam: "📻 Radio" }
+  { id: "extra", naam: "🔥 Extra's" }, { id: "motor", naam: "🔊 Motorgeluid" }, { id: "toeter", naam: "📯 Toeter" }, { id: "radio", naam: "📻 Radio" }
 ];
 /* zet: welke instelling het onderdeel verandert · aan: een extra die je aan/uit kunt zetten */
 const WINKEL = [
@@ -64,6 +64,12 @@ const WINKEL = [
   { id: "extra-uitlaat", cat: "extra", naam: "Race-uitlaat met vlammen", prijs: 40, icoon: "💨", aan: "uitlaat", info: "Stoerder motorgeluid + vlammen bij gas" },
   { id: "extra-nitro", cat: "extra", naam: "Nitro", prijs: 90, icoon: "🔥", aan: "nitro", info: "Druk op Shift (of 🔥) voor een turbo-boost" },
 
+  { id: "motor-auto", cat: "motor", naam: "Past bij je auto", prijs: 0, icoon: "🚗", zet: { motor: "auto" }, info: "Het geluid hoort bij je auto" },
+  { id: "motor-v8", cat: "motor", naam: "Brullende V8", prijs: 30, icoon: "🦁", zet: { motor: "v8" }, info: "Diep en heel hard" },
+  { id: "motor-race", cat: "motor", naam: "Raceauto", prijs: 35, icoon: "🏎️", zet: { motor: "race" }, info: "Hoog en gierend, zoals in de Formule 1" },
+  { id: "motor-truck", cat: "motor", naam: "Monstertruck", prijs: 30, icoon: "🛻", zet: { motor: "truck" }, info: "Zwaar gerommel" },
+  { id: "motor-elektrisch", cat: "motor", naam: "Elektrisch", prijs: 25, icoon: "⚡", zet: { motor: "elektrisch" }, info: "Zacht gezoem, zoals een Tesla" },
+  { id: "motor-brommer", cat: "motor", naam: "Brommer", prijs: 15, icoon: "🛵", zet: { motor: "brommer" }, info: "Grappig hoog geknetter" },
   { id: "toeter-normaal", cat: "toeter", naam: "Gewone toeter", prijs: 0, icoon: "📯", zet: { toeter: "normaal" } },
   { id: "toeter-eend", cat: "toeter", naam: "Eendentoeter", prijs: 10, icoon: "🦆", zet: { toeter: "eend" } },
   { id: "toeter-cucaracha", cat: "toeter", naam: "La Cucaracha", prijs: 20, icoon: "🎺", zet: { toeter: "cucaracha" } },

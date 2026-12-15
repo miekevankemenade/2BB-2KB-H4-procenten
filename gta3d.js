@@ -247,7 +247,11 @@ const Geluid = (() => {
     },
     zender(z) { zender = ZENDERS[z] ? z : "pi"; },
     get zenderNaam() { return ZENDERS[zender].naam; },
-    motorSoort(s) { motorKeer = s === "stoer" ? 0.75 : s === "zwaar" ? 0.6 : 1; motorVol = s === "stoer" ? 1.5 : 1; },
+    motorSoort(s) {
+      const M = { normaal: [1, 1, "sawtooth", "square"], stoer: [0.75, 1.5, "sawtooth", "square"], zwaar: [0.6, 1.2, "sawtooth", "square"], v8: [0.55, 1.9, "sawtooth", "sawtooth"],
+        race: [1.45, 1.4, "sawtooth", "sawtooth"], elektrisch: [3.2, 0.7, "sine", "triangle"], brommer: [2.1, 1.1, "square", "square"], truck: [0.45, 2, "square", "sawtooth"] }[s] || [1, 1, "sawtooth", "square"];
+      motorKeer = M[0]; motorVol = M[1]; if (motor) { motor.type = M[2]; motor2.type = M[3]; }
+    },
     nitro() { knal(0.5, 0.6, 3000); toon(200, 0.6, "sawtooth", 0.1, 0, 900); },
     munt() { toon(988, 0.08, "square", 0.1); toon(1319, 0.25, "square", 0.1, 0.08); },
     botsing(kracht) { knal(Math.min(0.9, kracht / 25), 0.35, 700); },
@@ -649,20 +653,40 @@ const TYPES = {
   sport: { L: 4.4, W: 1.95, onder: [[-2.2, .28], [2.2, .28], [2.3, .48], [2.15, .72], [.7, .86], [-1.85, .86], [-2.2, .82], [-2.28, .46]], cab: [[.65, .84], [0.0, 1.24], [-.95, 1.24], [-1.75, .84]], r: .36, as: 1.4 }
 };
 const autoCache = {}, AUTOMAT = {};
-function profielGeo(pts, breed, bevel) {
-  const s = new THREE.Shape(); s.moveTo(pts[0][0], pts[0][1]); pts.slice(1).forEach(p => s.lineTo(p[0], p[1])); s.closePath();
-  const g = new THREE.ExtrudeGeometry(s, { depth: breed, bevelEnabled: true, bevelThickness: bevel, bevelSize: bevel, bevelSegments: 2, curveSegments: 4 });
-  g.translate(0, 0, -breed / 2); g.rotateY(-Math.PI / 2); g.computeVertexNormals(); return g;
+/* Zijaanzicht van een auto met ronde hoeken, en ronde zijkanten (bevel): geen blokken meer */
+function profielGeo(pts, breed, bevel, rond = 0.28) {
+  const s = new THREE.Shape(), n = pts.length, P = i => pts[(i + n) % n];
+  const naar = (a, b, d) => { const dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1, k = Math.min(d, l * 0.45) / l; return [a[0] + dx * k, a[1] + dy * k]; };
+  for (let i = 0; i < n; i++) {
+    const c = P(i), v = naar(c, P(i - 1), rond), w = naar(c, P(i + 1), rond);
+    if (i === 0) s.moveTo(v[0], v[1]); else s.lineTo(v[0], v[1]);
+    s.quadraticCurveTo(c[0], c[1], w[0], w[1]);
+  }
+  s.closePath();
+  const dikte = Math.max(bevel, 0.16), g = new THREE.ExtrudeGeometry(s, { depth: Math.max(0.2, breed - 2 * dikte), bevelEnabled: true, bevelThickness: dikte, bevelSize: Math.min(0.1, bevel + 0.04), bevelSegments: 5, curveSegments: 8 });
+  g.translate(0, 0, -(Math.max(0.2, breed - 2 * dikte)) / 2); g.rotateY(-Math.PI / 2); g.computeVertexNormals(); return g;
+}
+/* een velg met 5 spaken */
+function velgGeo(r) {
+  const delen = [new THREE.CylinderGeometry(r * 0.62, r * 0.62, 0.06, 20).rotateZ(Math.PI / 2).translate(0.15, 0, 0), new THREE.CylinderGeometry(r * 0.16, r * 0.16, 0.34, 10).rotateZ(Math.PI / 2)];
+  for (let i = 0; i < 5; i++) { const sp = new THREE.BoxGeometry(0.08, r * 0.5, r * 0.13); sp.translate(0.12, r * 0.3, 0); sp.rotateX(i * Math.PI * 2 / 5); delen.push(sp); }
+  const rand = new THREE.TorusGeometry(r * 0.6, 0.035, 6, 20).rotateY(Math.PI / 2).translate(0.16, 0, 0); delen.push(rand);
+  const pos = delen.map(d => d.index ? d.toNonIndexed() : d);
+  pos.forEach(d => { ["uv", "uv2"].forEach(a => d.deleteAttribute && d.attributes[a] && d.deleteAttribute(a)); });
+  return THREE.BufferGeometryUtils.mergeBufferGeometries(pos);
 }
 function geoVan(type) {
   if (autoCache[type]) return autoCache[type];
   const t = TYPES[type];
   return autoCache[type] = {
-    romp: profielGeo(t.onder, t.W - 0.16, 0.08),
-    cab: profielGeo(t.cab, t.W - (t.dicht ? 0.16 : 0.34), t.dicht ? 0.08 : 0.06),
-    band: new THREE.CylinderGeometry(t.r, t.r, 0.3, 16).rotateZ(Math.PI / 2),
-    velg: new THREE.CylinderGeometry(t.r * 0.62, t.r * 0.62, 0.32, 10).rotateZ(Math.PI / 2),
-    lamp: new THREE.BoxGeometry(0.42, 0.16, 0.08)
+    romp: profielGeo(t.onder, t.W - 0.06, 0.08, 0.3),
+    cab: profielGeo(t.cab, t.W - (t.dicht ? 0.12 : 0.3), t.dicht ? 0.08 : 0.06, 0.24),
+    band: new THREE.CylinderGeometry(t.r, t.r, 0.3, 24).rotateZ(Math.PI / 2),
+    bandRand: new THREE.TorusGeometry(t.r * 0.86, 0.11, 8, 24).rotateY(Math.PI / 2),
+    velg: velgGeo(t.r),
+    lamp: new THREE.SphereGeometry(0.22, 12, 8).scale(1, 0.45, 0.25),
+    spiegel: new THREE.SphereGeometry(0.12, 10, 8).scale(0.8, 0.8, 1.1),
+    grille: new THREE.BoxGeometry(t.W * 0.5, 0.14, 0.04)
   };
 }
 function autoMats() {
@@ -683,8 +707,9 @@ function maakAuto(kleur, soort, type) {
   const romp = new THREE.Mesh(G.romp, verf); romp.castShadow = true; g.add(romp);
   const cab = new THREE.Mesh(G.cab, t.dicht ? verf : AUTOMAT.glas); cab.castShadow = true; g.add(cab);
   if (!t.dicht) {
-    const dak = new THREE.Mesh(new THREE.BoxGeometry(t.W - 0.42, 0.06, Math.abs(t.cab[1][0] - t.cab[2][0]) + 0.05), verf);
-    dak.position.set(0, t.cab[1][1] + 0.03, (t.cab[1][0] + t.cab[2][0]) / 2); g.add(dak);
+    const dakL = Math.abs(t.cab[1][0] - t.cab[2][0]) + 0.1;
+    const dak = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 8, 0, Math.PI * 2, 0, Math.PI / 2).scale((t.W - 0.4) / 2, 0.08, dakL / 2), verf);   // bol dak
+    dak.position.set(0, t.cab[1][1] - 0.01, (t.cab[1][0] + t.cab[2][0]) / 2); g.add(dak);
   } else {
     const zij = new THREE.Mesh(new THREE.BoxGeometry(t.W + 0.02, 0.55, 1.2), AUTOMAT.glas); zij.position.set(0, 1.85, 1.2); g.add(zij);
     const voor = new THREE.Mesh(new THREE.BoxGeometry(t.W - 0.3, 0.7, 0.05), AUTOMAT.glas); voor.position.set(0, 1.82, 1.78); voor.rotation.x = -0.5; g.add(voor);
@@ -692,9 +717,12 @@ function maakAuto(kleur, soort, type) {
   const wielen = [];
   [[-1, 1], [1, 1], [-1, -1], [1, -1]].forEach(([a, b]) => {
     const w = new THREE.Group(); w.position.set(a * (t.W / 2 - 0.08), t.r, b * t.as);
-    w.add(new THREE.Mesh(G.band, AUTOMAT.band), new THREE.Mesh(G.velg, AUTOMAT.velg)); g.add(w); wielen.push(w);
+    const velg = new THREE.Mesh(G.velg, AUTOMAT.velg); velg.scale.x = a;      // spaken altijd naar buiten
+    w.add(new THREE.Mesh(G.band, AUTOMAT.band), velg, new THREE.Mesh(G.bandRand, AUTOMAT.band)); g.add(w); wielen.push(w);
   });
-  const voorZ = t.onder[2][0] + 0.02, achterZ = t.onder[7][0] - 0.02, lampY = (t.onder[2][1] + t.onder[3][1]) / 2;
+  const voorZ = t.onder[2][0] - 0.02, achterZ = t.onder[7][0] + 0.02, lampY = (t.onder[2][1] + t.onder[3][1]) / 2;
+  const gr = new THREE.Mesh(G.grille, AUTOMAT.zwart); gr.position.set(0, lampY - 0.08, voorZ + 0.03); g.add(gr);
+  [-1, 1].forEach(a => { const sp = new THREE.Mesh(G.spiegel, verf); sp.position.set(a * (t.W / 2 + 0.06), t.cab[0][1] + 0.12, t.cab[0][0] - 0.15); g.add(sp); });
   [-1, 1].forEach(a => {
     const v = new THREE.Mesh(G.lamp, AUTOMAT.koplamp); v.position.set(a * (t.W / 2 - 0.35), lampY, voorZ); g.add(v);
     const ac = new THREE.Mesh(G.lamp, AUTOMAT.achter); ac.position.set(a * (t.W / 2 - 0.35), lampY + 0.05, achterZ); g.add(ac);
@@ -1150,7 +1178,7 @@ function bouwSpelerAuto() {
     });
   }
   speler.nitro = !!k.nitro; speler.max = SNELHEID[typeOk] || 24; speler.toeter = k.toeter || "normaal";
-  Geluid.zender(k.radio || "pi"); Geluid.motorSoort(typeOk === "sport" || k.uitlaat ? "stoer" : typeOk === "busje" ? "zwaar" : "normaal");
+  Geluid.zender(k.radio || "pi"); Geluid.motorSoort(k.motor && k.motor !== "auto" ? k.motor : k.banden === "monster" ? "truck" : typeOk === "sport" || k.uitlaat ? "stoer" : typeOk === "busje" ? "zwaar" : "normaal");
   if (koplamp) { koplamp.position.y = 0.8 + hoger; g.add(koplamp, koplamp.target); }
   g.position.set(speler.x, speler.y, speler.z); g.rotation.y = speler.h;
   const nb = H("h3dNitro"); if (nb) nb.style.display = speler.nitro ? "" : "none";
