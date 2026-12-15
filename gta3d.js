@@ -931,8 +931,10 @@ function updateBuit(dt) {
   // jatten: rijd tegen een klasgenoot met een buit aan
   if (!speler.buit && jatWacht <= 0) Samen.peers.forEach(p => {
     if (speler.buit || !p.auto || !p.info.b || Math.hypot(p.rx - speler.x, p.rz - speler.z) > 5.2 || Math.abs(speler.v) < 3) return;
-    Samen.zend({ t: "e", e: "jat", naar: p.id }); p.info.b = 0; zetLabel(p); jatWacht = 4; zetBuitBij(true);
-    Geluid.munt(); toast(`😈 Je jatte de buit van ${p.info.n || "een klasgenoot"}! Snel naar SPUIT & WIS!`, 3000);
+    Samen.zend({ t: "e", e: "jat", naar: p.id }); p.info.b = 0; zetLabel(p); jatWacht = 4; buitWacht = 15;
+    if (window.Spel) Spel.munt(BUIT_WAARDE);                              // gejat geld gaat meteen op je rekening
+    Geluid.munt(); banner("Gejat!", "+" + BUIT_WAARDE + " 🪙 op je rekening", "#F0C000", 2400);
+    toast(`😈 Je jatte de buit van ${p.info.n || "een klasgenoot"}: +${BUIT_WAARDE} 🪙 staat meteen op je rekening!`, 3000);
   });
 }
 /* =============================================================
@@ -1907,7 +1909,7 @@ function onBericht(p, b) {
     if (b.e === "toeter") { const d = Math.hypot(p.rx - speler.x, p.rz - speler.z); if (d < 60) Geluid.toeter(1 - d / 70, b.s); }
     if (b.e === "geslaagd") toast(`🏁 ${naam} haalde missie ${b.m}!`, 2600);
     if (b.e === "straf") toast(`⛔ ${naam} heeft 5 seconden straf!`, 2000);
-    if (b.e === "jat" && b.naar === Samen.id && speler.buit) { speler.buit = false; jatWacht = 4; Samen.zend(mijnInfoVeilig()); Geluid.botsing(8); toast(`😱 ${naam} jatte jouw buit! Pak hem terug: rijd tegen ${naam} aan!`, 3200); }
+    if (b.e === "jat" && b.naar === Samen.id && speler.buit) { speler.buit = false; jatWacht = 4; Samen.zend(mijnInfoVeilig()); Geluid.botsing(8); toast(`😱 ${naam} jatte jouw buit! Je eigen munten heb je nog. Zoek een nieuwe buit 💰 op de kaart.`, 3200); }
     if (b.e === "busted") toast(`🚔 ${naam} is gepakt door de politie!`, 2400);
     if (b.e === "toets") toast(`🏆 ${naam} heeft de Eindbaas-toets gemaakt!`, 2600);
   }
