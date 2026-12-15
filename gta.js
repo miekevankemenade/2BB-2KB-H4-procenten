@@ -674,7 +674,7 @@ function gepakt() {
   S.wanted = 0;
   Stad.zetWanted(0); updateHud(); bewaar(); return boete;
 }
-function ontsnapt() { S.wanted = Math.max(0, (S.wanted || 0) - 1); Stad.zetWanted(S.wanted); updateHud(); bewaar(); }
+function ontsnapt() { S.wanted = 0; Stad.zetWanted(0); /* politie gelost: alle sterren weg */ updateHud(); bewaar(); }
 function muntGepakt(n) { S.game.munten += n; S.game.verdiend += n; S.game.straat = (S.game.straat || 0) + n; updateHud(); bewaar(); }
 window.Spel = {
   staat: () => S, missie: () => (S ? MISSIES[huidig] : null), winkels: winkelsVan, bezocht: bezochtVan,

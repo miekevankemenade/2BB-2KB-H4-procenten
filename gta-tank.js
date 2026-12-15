@@ -230,7 +230,7 @@ function tekenTank() {
       <button type="button" class="btn-sec" onclick="spreek(TQ.tekst.concat([TQ.vraag, TQ.regel]).join('. '))">🔊 Lees voor</button>
     </div>
     <div id="tankFeedback" class="feedback"></div>
-    <p class="klein" id="tankTeller" style="margin-top:8px">Goed in één keer: +${ENERGIE_GOED}% energie · na een hint of 2e poging: +${ENERGIE_LATER}% · vandaag ${t.goed} van ${t.gemaakt} goed</p>`;
+    <p class="klein" id="tankTeller" style="margin-top:8px">Goed antwoord = accu helemaal vol ⚡ (+3 🪙 als hij in één keer goed is) · vandaag ${t.goed} van ${t.gemaakt} goed</p>`;
   const spiegelen = () => { const d = $("tankDeel"), k = $("tankKeer"); $("tankDeel2").textContent = d.value || "…"; $("tankKeer2").textContent = k.value || "…"; };
   ["tankDeel", "tankKeer"].forEach(id => $(id).addEventListener("input", spiegelen));
   $("tankInhoud").querySelectorAll("input").forEach(i => i.addEventListener("keydown", e => { if (e.key === "Enter") controleerTank(); }));
@@ -254,21 +254,21 @@ function controleerTank() {
   tankPogingen++;
   const ber = ($("tankBer").value || "").trim();
   if (r.goed) {
-    const eersteKeer = tankPogingen === 1 && !tankHint, erbij = eersteKeer ? ENERGIE_GOED : ENERGIE_LATER;
+    const eersteKeer = tankPogingen === 1 && !tankHint, erbij = Math.max(0, Math.round(100 - (S.energie || 0)));   // goed antwoord = accu helemaal vol
     S.energie = Math.min(100, (S.energie || 0) + erbij);
     t.gemaakt++; t.goed++; if (eersteKeer) t.inEens++;
     const s = t.soort[q.soort] = t.soort[q.soort] || { gemaakt: 0, goed: 0, inEens: 0 }; s.gemaakt++; s.goed++; if (eersteKeer) s.inEens++;
     logTank(q, inv, true, ber);
     const telt = tankModus === "winkel", munt = vraagGemaakt(telt ? "winkelsom" : "energie", eersteKeer, telt);
     fb.className = "feedback goed";
-    fb.innerHTML = `✅ <strong>Goed! +${erbij}% energie.</strong>${muntTekst(munt, telt)}${berekeningBeloning(ber)} ${esc(q.uitleg)}`;
+    fb.innerHTML = `✅ <strong>Goed! Je accu is weer helemaal vol ⚡100%.</strong>${muntTekst(munt, telt)}${berekeningBeloning(ber)} ${esc(q.uitleg)}`;
     if (window.Stad) Stad.energieBijgewerkt(erbij);
     updateHud(); bewaar();
     const vol = S.energie >= 100;
     const verder = tankModus === "winkel" ? "🛍️ Bekijk de aanbieding" : "🚗 Verder rijden";
     $("tankInhoud").querySelector(".hulp-balk").innerHTML = `<button type="button" class="btn-primary" style="width:auto" onclick="tankVerder()">${verder}</button>` +
       (vol || TANK_VERPLICHT(tankModus) ? "" : `<button type="button" class="btn-sec" onclick="openTank('zelf')">⚡ Nog een vraag (+energie)</button>`);
-    $("tankTeller").textContent = `Goed in één keer: +${ENERGIE_GOED}% energie · na een hint of 2e poging: +${ENERGIE_LATER}% · vandaag ${t.goed} van ${t.gemaakt} goed`;
+    $("tankTeller").textContent = `Goed antwoord = accu helemaal vol ⚡ (+3 🪙 als hij in één keer goed is) · vandaag ${t.goed} van ${t.gemaakt} goed`;
     $("tankInhoud").querySelector(".tank-meter").innerHTML = `<span>Energie</span><div class="tank-balk"><i style="width:${Math.round(S.energie)}%"></i></div><b>${Math.round(S.energie)}%</b>`;
     return;
   }

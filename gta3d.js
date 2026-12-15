@@ -1115,7 +1115,7 @@ function nitro() {
 /* Showroom: de camera draait even om je auto heen (na iets kopen) */
 let showroom = 0;
 /* ---------------- energie ---------------- */
-const VOLLE_ACCU = 1400;                                  // meters rijden op een volle accu
+const VOLLE_ACCU = 4500;                                  // meters rijden op een volle accu (lang!)
 let leegGemeld = false, bijnaGemeld = false;
 function verbruik(afstand, energie) {
   if (!window.Spel || !Spel.zetEnergie || afstand <= 0) return;
@@ -1302,7 +1302,7 @@ function updatePatrouilles(dt) {
     const d = Math.hypot(speler.x - c.x, speler.z - c.z);
     if (wanted > 0 && tijd > politieStart) {                         // achtervolgen!
       c.padTijd -= dt; if (c.padTijd <= 0) { c.pad = d > 30 ? pad(c, speler, c.h) : []; c.padTijd = 0.8; }
-      rijPolitieAuto(c, speler, (speler.max || 24) + 3 + Math.min(wanted, 5), dt);
+      rijPolitieAuto(c, speler, (speler.max || 24) * 0.72 + Math.min(wanted, 5), dt);
       const aan = Math.floor(tijd * 8) % 2; c.zwaai.l1.material.color.setHex(aan ? 0x2a6bff : 0x0a1030); c.zwaai.l2.material.color.setHex(aan ? 0x0a1030 : 0x2a6bff);
     } else {                                                          // rustig rondrijden
       c.padTijd -= dt;
@@ -1330,7 +1330,7 @@ function updatePolitie(dt) {
     let doel = c.pad[0] || speler; if (c.pad.length && Math.hypot(doel.x - c.x, doel.z - c.z) < 6) { c.pad.shift(); doel = c.pad[0] || speler; }
     const diff = hoekVerschil(Math.atan2(doel.x - c.x, doel.z - c.z), c.h);
     c.h += klem(diff * 3, -2.4, 2.4) * dt;
-    const max = (speler.max || 24) + 3 + Math.min(wanted, 5), doelV = d < 12 ? 0 : Math.abs(diff) > 0.9 ? 9 : max;
+    const max = (speler.max || 24) * 0.72 + Math.min(wanted, 5), doelV = d < 12 ? 0 : Math.abs(diff) > 0.9 ? 9 : max;
     c.v += klem(doelV - c.v, -40 * dt, 26 * dt);
     c.x += Math.sin(c.h) * c.v * dt; c.z += Math.cos(c.h) * c.v * dt;
     if (botsUit(c, 2.2)) c.v *= 0.6;
@@ -1344,11 +1344,12 @@ function updatePolitie(dt) {
   if (wanted > 0 && (politie.length || tijd > politieStart)) {
     if (dichtbij < 10 && Math.abs(speler.v) < 5) { bustTeller += dt; if (bustTeller > 1.5) gepaktDoorPolitie(); }
     else bustTeller = Math.max(0, bustTeller - dt);
-    if (dichtbij > 110) { ontsnapTeller += dt; if (ontsnapTeller > 12) { ontsnapTeller = 0; Geluid.ontsnapt(); banner("Ze zijn je kwijt", "Eén Wanted-ster minder", "#fff", 2200); if (window.Spel) Spel.ontsnapt(); } }
+    // politie lossen: houd 5 seconden lang meer dan 60 meter afstand, dan zijn ze je kwijt (alle sterren weg)
+    if (dichtbij > 60) { ontsnapTeller += dt; if (ontsnapTeller > 5) { ontsnapTeller = 0; Geluid.ontsnapt(); banner("Ze zijn je kwijt!", "Alle Wanted-sterren weg", "#fff", 2400); if (window.Spel) Spel.ontsnapt(); } }
     else ontsnapTeller = 0;
   } else { bustTeller = 0; ontsnapTeller = 0; }
   const rand = H("h3dSirene"); if (rand) { const aan = wanted > 0 && dichtbij < 70; rand.style.display = aan ? "block" : "none"; if (aan) rand.className = "h3d-sirene " + (Math.floor(tijd * 4) % 2 ? "rood" : "blauw"); }
-  if (wanted > 0 && dichtbij < 70 && !politieGemeld) { politieGemeld = true; toast("🚓 De politie zit achter je aan! Rijd weg of ga naar SPUIT & WIS.", 2600); }
+  if (wanted > 0 && dichtbij < 70 && !politieGemeld) { politieGemeld = true; toast("🚓 De politie zit achter je aan! Geef gas: houd 60 meter afstand en je bent ze kwijt.", 3000); }
   if (wanted === 0) politieGemeld = false;
   return politie.length || (wanted > 0 && tijd > politieStart) ? klem(1 - dichtbij / 160, 0.15, 1) : 0;
 }
@@ -1949,7 +1950,7 @@ window.Stad = {
   strafTest(reden) { strafWacht = 0; straf(reden || "test"); },
   get autoSnelheid() { return speler.max || 24; },
   loslaten() { keys = {}; },
-  energieBijgewerkt(n) { Geluid.pling(); banner("+" + n + "% energie", "", "#3FA9F5", 1600); leegGemeld = false; },
+  energieBijgewerkt(n) { Geluid.pling(); banner("⚡ Accu vol!", "100% energie", "#3FA9F5", 1600); leegGemeld = false; },
   get werkt() { return !!THREE_OK; },
   get info() { return { nav: (navInstructie() || {}).tekst || "", routePunten: route.map(p => [Math.round(p.x), Math.round(p.z)]), h: speler.h, checkpoint: cp ? { x: cp.x, z: cp.z } : null, politie: politie.length, verkeer: verkeer.length, mensen: mensen.length, x: speler.x, z: speler.z, v: speler.v, wanted, route: route.length, auto: autopiloot, hoog: HOOG, samen: Samen.aan, klasgenoten: [...Samen.peers.values()].filter(p => p.status === "open").map(p => p.info.n), status: Samen.status, calls: renderer ? renderer.info.render.calls : 0 }; }
 };
