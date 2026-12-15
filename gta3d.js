@@ -1198,10 +1198,13 @@ function maakLoopings() {
       const geo = new THREE.BufferGeometry(); geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); geo.setIndex(idx); geo.computeVertexNormals();
       return new THREE.Mesh(geo, mat);
     };
-    g.add(band(6.4, asfalt, 0.05));
-    [-3.3, 3.3].forEach(dx => { const r = band(0.35, neon, 0.12); r.position.x = dx; g.add(r); });
+    const baan = new THREE.Group();
+    baan.add(band(6.4, asfalt, 0.05));
+    [-3.3, 3.3].forEach(dx => { const r = band(0.35, neon, 0.12); r.position.x = dx; baan.add(r); });
+    const terug = baan.clone(); terug.rotation.y = Math.PI;                  // tweede looping: van de andere kant in te rijden
+    g.add(baan, terug);
     [-1, 1].forEach(k => { const paal = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.3, LOOP_R * 2, 8), std({ color: LIN(0x444444) })); paal.position.set(k * 4.6, LOOP_R, 0); g.add(paal); });
-    const b = bord("🌀 LOOPING +" + LOOP_BONUS + " 🪙  ➜", "#000", "#45EDFF", 7, 1.6); b.position.set(0, LOOP_R * 2 + 2.5, 0); g.add(b);
+    const b = bord("🌀 LOOPING +" + LOOP_BONUS + " 🪙", "#000", "#45EDFF", 7, 1.6); b.position.set(0, LOOP_R * 2 + 2.5, 0); g.add(b);
     g.position.set(L.x, 0, L.z); scene.add(g); L.wacht = 0;
   });
 }
@@ -1209,20 +1212,21 @@ function checkLooping(dt) {
   LOOPINGS.forEach(L => {
     L.wacht -= dt;
     const ax = speler.x - L.x, az = speler.z - L.z;
-    if (!looping && Math.abs(ax) < 3.2 && az > -2 && az < 0.6 && Math.cos(speler.h) > 0.6) {
-      if (speler.v > 16) looping = { L, t: 0, v: speler.v, duur: Math.max(1.1, Math.PI * 2 * LOOP_R / speler.v) };
-      else if (speler.v > 3 && (L.melding || 0) < tijd) { L.melding = tijd + 4; toast("🌀 Te langzaam voor de looping! Neem een aanloop en geef vol gas.", 2400); }
+    const ch = Math.cos(speler.h), richting = ch > 0.5 ? 1 : ch < -0.5 ? -1 : 0, voor = az * richting;
+    if (!looping && richting && Math.abs(ax) < 6 && voor > -4 && voor < 1) {
+      if (speler.v > 13) looping = { L, t: 0, r: richting, v: Math.max(speler.v, 18), duur: Math.max(1.1, Math.PI * 2 * LOOP_R / Math.max(speler.v, 18)) };
+      else if (speler.v > 3 && (L.melding || 0) < tijd) { L.melding = tijd + 4; toast("🌀 Te langzaam voor de looping! Neem een aanloop en geef vol gas (minstens 50 km/u).", 2400); }
     }
   });
 }
 function updateLooping(dt) {
   const lp = looping; lp.t += dt / lp.duur;
   const k = Math.min(1, lp.t), a = k * Math.PI * 2;
-  speler.x = lp.L.x - 2.4 + 4.8 * k; speler.z = lp.L.z + LOOP_R * Math.sin(a); speler.y = LOOP_R * (1 - Math.cos(a)) + 0.1;
-  speler.h = 0; speler.v = lp.v; speler.vx = 0; speler.vz = lp.v;
-  speler.mesh.position.set(speler.x, speler.y, speler.z); speler.mesh.rotation.set(-a, 0, 0);
+  speler.x = lp.L.x + lp.r * (-2.4 + 4.8 * k); speler.z = lp.L.z + lp.r * LOOP_R * Math.sin(a); speler.y = LOOP_R * (1 - Math.cos(a)) + 0.1;
+  speler.h = lp.r > 0 ? 0 : Math.PI; speler.v = lp.v; speler.vx = 0; speler.vz = lp.r * lp.v;
+  speler.mesh.position.set(speler.x, speler.y, speler.z); speler.mesh.rotation.set(-a * lp.r, speler.h, 0);
   if (k >= 1) {
-    looping = null; speler.y = 0; speler.mesh.rotation.set(0, 0, 0); speler.z = lp.L.z + 0.8;
+    looping = null; speler.y = 0; speler.mesh.rotation.set(0, speler.h, 0); speler.z = lp.L.z + lp.r * 1.5;
     if (lp.L.wacht <= 0) { lp.L.wacht = 15; banner("LOOPING!", "+" + LOOP_BONUS + " 🪙", "#45EDFF", 2200); Geluid.bezoek(); if (window.Spel) Spel.munt(LOOP_BONUS); }
     else banner("LOOPING!", "", "#45EDFF", 1400);
   }
