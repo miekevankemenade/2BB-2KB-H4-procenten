@@ -83,6 +83,9 @@ canvas#stadCanvas{aspect-ratio:4/3!important;cursor:pointer}
 .h3d-sirene{position:absolute;inset:0;pointer-events:none}
 .h3d-sirene.rood{box-shadow:inset 0 0 60px 12px rgba(255,30,30,.55)}
 .h3d-sirene.blauw{box-shadow:inset 0 0 60px 12px rgba(40,100,255,.55)}
+canvas#stadCanvas{filter:saturate(1.18) contrast(1.07)}
+.h3d-vignet{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 55%,transparent 52%,rgba(0,0,0,.42) 100%);transition:opacity .3s}
+.h3d-vignet.snel{-webkit-backdrop-filter:blur(2.5px);backdrop-filter:blur(2.5px);-webkit-mask-image:radial-gradient(ellipse at 50% 55%,transparent 45%,#000 85%);mask-image:radial-gradient(ellipse at 50% 55%,transparent 45%,#000 85%);background:radial-gradient(ellipse at 50% 55%,transparent 40%,rgba(0,0,0,.35) 100%)}
 .h3d-flits{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}
 .h3d-flits.aan{animation:flitsAan .5s ease-out}
 @keyframes flitsAan{0%{opacity:.85}100%{opacity:0}}
@@ -154,6 +157,7 @@ const hudHtml = `
 <div class="h3d-geen" id="h3dGeen">De 3D-stad werkt niet op deze computer.<br>Gebruik de knoppen 📍 GPS bij de winkels: dan ben je er meteen.</div>`;
 const wrap = document.createElement("div"); wrap.className = "stad-wrap"; cv.before(wrap); wrap.appendChild(cv);
 cv.insertAdjacentHTML("afterend", hudHtml);
+cv.insertAdjacentHTML("afterend", '<div class="h3d-vignet" id="h3dVignet"></div>');   // direct na de stad, onder de knoppen en teksten
 const H = id => document.getElementById(id);
 let toastTimer = 0, bannerTimer = 0;
 function toast(t, ms = 2800) { const e = H("h3dToast"); e.textContent = t; e.classList.add("aan"); clearTimeout(toastTimer); toastTimer = setTimeout(() => e.classList.remove("aan"), ms); }
@@ -373,7 +377,7 @@ function materialen() {
   MAT.metaal = std({ color: LIN(0xb8bec4), roughness: 0.35, metalness: 0.9 });
   MAT.donker = std({ color: LIN(0x2b2b2b), roughness: 0.6, metalness: 0.4 });
   const asf = asfaltTex(); asf.repeat.set(70, 70);
-  MAT.asfalt = std({ map: asf, roughness: 0.92, metalness: 0 });
+  MAT.asfalt = std({ map: asf, roughness: 0.62, metalness: 0.06, envMapIntensity: 1.2 });   // modern: het asfalt glanst een beetje
   MAT.stoep = std({ map: tegelTex("#a9a39b", "#7c7770", 32), roughness: 0.9 });
   MAT.stoepVIP = std({ map: tegelTex("#4a4558", "#2a2733", 32), roughness: 0.5, metalness: 0.2 });
   MAT.stoepZand = std({ map: tegelTex("#d8c9a8", "#b6a684", 32), roughness: 0.9 });
@@ -1715,7 +1719,13 @@ function maakRegen() {
   regenMesh = new THREE.LineSegments(geo, new THREE.LineBasicMaterial({ color: 0xb8d0ff, transparent: true, opacity: 0, depthWrite: false }));
   regenMesh.frustumCulled = false; scene.add(regenMesh);
 }
+let snelEffect = false;
+function updateSnelEffect() {
+  const aan = HOOG && Math.abs(speler.v) > 25;                          // vanaf ±90 km/u: wazige randen (motion blur)
+  if (aan !== snelEffect) { snelEffect = aan; const v = H("h3dVignet"); if (v) v.classList.toggle("snel", aan); }
+}
 function updateWeer(dt) {
+  updateSnelEffect();
   if (!regenMesh) return;
   weerTimer -= dt;
   if (weerTimer <= 0) {
@@ -1725,6 +1735,7 @@ function updateWeer(dt) {
   const w = WEERTYPES[weerI], f = Math.min(1, dt * 0.25);
   weerNu.regen += (w.regen - weerNu.regen) * f; weerNu.mist += (w.mist - weerNu.mist) * f; weerNu.donker += (w.donker - weerNu.donker) * f;
   regenMesh.material.opacity = Math.min(0.65, weerNu.regen * 0.5);
+  MAT.asfalt.roughness = 0.62 - Math.min(1, weerNu.regen) * 0.42;           // natte weg: spiegelt de lichten en de lucht
   regenMesh.visible = weerNu.regen > 0.03;
   if (regenMesh.visible) {
     regenMesh.position.set(camera.position.x, camera.position.y - 20, camera.position.z);
@@ -2054,7 +2065,7 @@ function bouw() {
   const pg = new THREE.ConeGeometry(0.75, 2.2, 3); pg.rotateX(Math.PI / 2);
   pijl = new THREE.Mesh(pg, new THREE.MeshBasicMaterial({ color: 0xA35EC9 })); scene.add(pijl);
   maakCheckpoint();
-  maakVerkeer(24); maakMensen(70); maakMuntjes(60); maakBuit(); maakSchansen(); maakRook(); maakRegen(); maakLoopings(); maakEffecten();
+  maakVerkeer(HOOG ? 38 : 24); maakMensen(70); maakMuntjes(60); maakBuit(); maakSchansen(); maakRook(); maakRegen(); maakLoopings(); maakEffecten();
   maakOmgeving();
   zetKwaliteit(HOOG, true);
   grootte();
