@@ -661,7 +661,8 @@ function autoMats() {
   AUTOMAT.oranje = std({ color: LIN(0xf26a00), roughness: 0.5 });
   AUTOMAT.blauw = std({ color: LIN(0x0b3d91), roughness: 0.5 });
 }
-const lak = kleur => HOOG ? new THREE.MeshPhysicalMaterial({ color: LIN(kleur), metalness: 0.45, roughness: 0.38, clearcoat: 1, clearcoatRoughness: 0.08 }) : std({ color: LIN(kleur), metalness: 0.4, roughness: 0.35 });
+/* glimmende lak: metallic met een dikke blanke laklaag die de lucht en de stad weerspiegelt */
+const lak = kleur => HOOG ? new THREE.MeshPhysicalMaterial({ color: LIN(kleur), metalness: 0.62, roughness: 0.16, clearcoat: 1, clearcoatRoughness: 0.02, envMapIntensity: 1.6 }) : std({ color: LIN(kleur), metalness: 0.6, roughness: 0.18, envMapIntensity: 1.5 });
 function maakAuto(kleur, soort, type) {
   type = type || kies(["sedan", "sedan", "hatch", "hatch", "suv", "busje"]);
   const t = TYPES[type], G = geoVan(type), g = new THREE.Group(), verf = lak(kleur);
@@ -993,6 +994,37 @@ function maakEffecten() {
   for (let i = 0; i < 24; i++) { const m = new THREE.Mesh(vg, vm); m.visible = false; scene.add(m); vonken.push({ mesh: m, t: 0, vx: 0, vy: 0, vz: 0 }); }
 }
 function spoor(x, z, h) { const m = sporen[spoorI++ % sporen.length]; m.position.set(x, grondY(x, z) + 0.03, z); m.rotation.y = h; m.visible = true; }
+/* ---------------- rook uit de uitlaat ---------------- */
+const rook = []; let rookI = 0, rookTimer = 0;
+function maakRook() {
+  const [c, g] = doek(64, 64), gr = g.createRadialGradient(32, 32, 2, 32, 32, 30);
+  gr.addColorStop(0, "rgba(235,235,235,0.9)"); gr.addColorStop(0.5, "rgba(200,200,200,0.45)"); gr.addColorStop(1, "rgba(180,180,180,0)");
+  g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
+  const tex = new THREE.CanvasTexture(c);
+  for (let i = 0; i < 70; i++) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, opacity: 0 })); s.visible = false; scene.add(s); rook.push({ s, t: 0, vx: 0, vy: 0, vz: 0, max: 1 }); }
+}
+function puf(dik) {
+  const t = TYPES[speler.type] || TYPES.hatch, lz = t.onder[7][0] - 0.25, fx = Math.sin(speler.h), fz = Math.cos(speler.h), cx = Math.cos(speler.h), cz = -Math.sin(speler.h);
+  [-0.45, 0.45].forEach(lx => {
+    const r = rook[rookI++ % rook.length];
+    r.s.position.set(speler.x + fx * lz + cx * lx, (speler.y || 0) + 0.35, speler.z + fz * lz + cz * lx);
+    r.t = r.max = 0.9 + dik * 0.9; r.vx = -fx * (1.5 + dik * 2) + tussen(-0.4, 0.4); r.vz = -fz * (1.5 + dik * 2) + tussen(-0.4, 0.4); r.vy = 0.8 + dik;
+    r.groot = 0.5 + dik * 0.7; r.dik = 0.35 + dik * 0.35; r.s.visible = true;
+  });
+}
+function updateRook(dt, gas) {
+  if (!rook.length) return;
+  rookTimer -= dt;
+  const v = Math.abs(speler.v), burnout = gas && v < 8, dik = burnout ? 1 : gas ? 0.5 : 0.15;
+  if (rookTimer <= 0) { puf(dik); rookTimer = burnout ? 0.05 : gas ? 0.09 : 0.35; }
+  rook.forEach(r => {
+    if (r.t <= 0) return;
+    r.t -= dt; const k = 1 - r.t / r.max;
+    r.s.position.x += r.vx * dt; r.s.position.y += r.vy * dt; r.s.position.z += r.vz * dt; r.vx *= 0.96; r.vz *= 0.96;
+    const s = r.groot + k * 2.2; r.s.scale.set(s, s, 1); r.s.material.opacity = Math.max(0, r.dik * (1 - k));
+    if (r.t <= 0) r.s.visible = false;
+  });
+}
 function vonkenBij(x, z) { vonken.forEach(v => { v.t = 0.6; v.mesh.visible = true; v.mesh.position.set(x, 1, z); v.vx = tussen(-8, 8); v.vy = tussen(3, 9); v.vz = tussen(-8, 8); }); }
 function updateVonken(dt) { vonken.forEach(v => { if (v.t <= 0) return; v.t -= dt; v.vy -= 25 * dt; v.mesh.position.x += v.vx * dt; v.mesh.position.y = Math.max(0.1, v.mesh.position.y + v.vy * dt); v.mesh.position.z += v.vz * dt; if (v.t <= 0) v.mesh.visible = false; }); }
 
@@ -1849,7 +1881,7 @@ function lus(nu) {
   if (!pauze) {
     tijd += dt; garageCooldown -= dt;
     gas = updateSpeler(dt);
-    updateVerkeer(dt); updateMensen(dt); updateMuntjes(dt); updateBuit(dt); updateSchansen(dt); updateVonken(dt);
+    updateVerkeer(dt); updateMensen(dt); updateMuntjes(dt); updateBuit(dt); updateSchansen(dt); updateVonken(dt); updateRook(dt, !!(keys.up && strafTijd <= 0));
     updatePatrouilles(dt); sirene = updatePolitie(dt); updateStraf(dt);
     bezoekCheck(); checkpointCheck(dt); updatePijl();
     winkelObj.forEach(o => { o.ring.rotation.z += dt; o.straal.material.opacity = 0.16 + Math.sin(tijd * 3) * 0.05; });
@@ -1902,7 +1934,7 @@ function bouw() {
   const pg = new THREE.ConeGeometry(0.75, 2.2, 3); pg.rotateX(Math.PI / 2);
   pijl = new THREE.Mesh(pg, new THREE.MeshBasicMaterial({ color: 0xA35EC9 })); scene.add(pijl);
   maakCheckpoint();
-  maakVerkeer(24); maakMensen(70); maakMuntjes(60); maakBuit(); maakSchansen(); maakEffecten();
+  maakVerkeer(24); maakMensen(70); maakMuntjes(60); maakBuit(); maakSchansen(); maakRook(); maakEffecten();
   maakOmgeving();
   zetKwaliteit(HOOG, true);
   grootte();
