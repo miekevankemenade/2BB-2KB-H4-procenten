@@ -184,14 +184,14 @@ function tankStaat() {
 /* modus: "leeg" (energie op), "zelf" (⚡-knop), "checkpoint" (ring op de weg), "winkel" (bij P1/P2/P3).
    Bij checkpoint en winkel is de som verplicht: het scherm gaat pas dicht als hij goed is. */
 let tankModus = "zelf", tankOpties = {};
-const TANK_VERPLICHT = m => m === "checkpoint" || m === "winkel";
+const TANK_VERPLICHT = m => m === "checkpoint" || m === "winkel" || m === "stunt";
 function openTank(modus, opties) {
   if (!S) return;
   if (modus === true) modus = "leeg"; else if (modus === false) modus = "zelf";
   if (modus) { tankModus = modus; tankOpties = opties || {}; }
   tankStaat();
   TQ = maakTankvraag(); tankPogingen = 0; tankHint = false; tankStart = Date.now();
-  $("tankTitel").textContent = { leeg: "⚡ Energie op! Laad je auto op", zelf: "⚡ Oplaadstation", checkpoint: "🏁 Checkpoint! Los de som op", winkel: `🛍️ ${tankOpties.naam || "Winkel"}: eerst een som` }[tankModus];
+  $("tankTitel").textContent = { leeg: "⚡ Energie op! Laad je auto op", zelf: "⚡ Oplaadstation", checkpoint: "🏁 Checkpoint! Los de som op", stunt: "🔥 STUNT! Los de som op voor +50 🪙", winkel: `🛍️ ${tankOpties.naam || "Winkel"}: eerst een som` }[tankModus];
   const vast = TANK_VERPLICHT(tankModus);
   $("tankSluit").style.display = vast ? "none" : ""; $("modalTank").dataset.vast = vast ? "1" : "";
   tekenTank(); zetRekenmachine("rmPlekTank"); openModal("modalTank");
@@ -221,7 +221,7 @@ function tekenTank() {
              <tr><th>${esc(q.rijen[1])}</th>${q.onder.map((c, i) => celHtml(c, 1, i, /euro/.test(q.rijen[1]))).join("")}</tr></table>
       <div class="vt-rij-pijl">${boven ? spiegelHtml(true) : invul(true)}</div>
     </div>
-    <label class="tank-lab" for="tankBer">Je berekening (mag kort):</label>
+    <label class="tank-lab" for="tankBer">${BER_LABEL}</label>
     <input id="tankBer" class="tank-ber" autocomplete="off" placeholder="${q.soort === "procent" ? "bijv. 100 : 60 × 11 = 18,33" : "bijv. 6,50 : 500 × 400 = 5,20"}">
     ${q.extra ? `<label class="tank-lab" for="tankExtra">${esc(q.extra.label)}:</label><input id="tankExtra" class="tank-ber antw" inputmode="decimal" autocomplete="off" placeholder="?">` : ""}
     <div class="hulp-balk" style="margin-top:12px">
@@ -261,7 +261,7 @@ function controleerTank() {
     logTank(q, inv, true, ber);
     const telt = tankModus === "winkel", munt = vraagGemaakt(telt ? "winkelsom" : "energie", eersteKeer, telt);
     fb.className = "feedback goed";
-    fb.innerHTML = `✅ <strong>Goed! +${erbij}% energie.</strong>${muntTekst(munt, telt)} ${esc(q.uitleg)}`;
+    fb.innerHTML = `✅ <strong>Goed! +${erbij}% energie.</strong>${muntTekst(munt, telt)}${berekeningBeloning(ber)} ${esc(q.uitleg)}`;
     if (window.Stad) Stad.energieBijgewerkt(erbij);
     updateHud(); bewaar();
     const vol = S.energie >= 100;

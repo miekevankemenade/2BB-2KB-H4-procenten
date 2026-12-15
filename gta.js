@@ -457,6 +457,7 @@ function toonMissie() {
   toonWinkels(); Stad.nieuweMissie(); zetRekenmachine("rmPlekMissie");
   if (x.opgelost) toonGoedUitleg(m, x, true);
   $("naMissie").style.display = x.opgelost ? "block" : "none";
+  if (!x.opgelost || $("naMissie").style.display === "block") openMissie();
 }
 
 function bezochtVan(m) { if (!S.bezocht[m.id]) S.bezocht[m.id] = [false, false, false]; return S.bezocht[m.id]; }
@@ -473,7 +474,7 @@ function toonWinkels(dik) {
     if (x.wpCheck && bz[i] && v != null && !x.opgelost) check = zelfde(v, prijsVan(o)) ? '<span class="ok">✓ klopt</span>' : '<span class="nee">✗ reken nog eens</span>';
     return `<div class="winkel-item ${bz[i] ? "bezocht" : ""} ${goedkoopst ? "goedkoopst" : ""}">
       <div><span class="winkel-badge" style="background:${KLEUREN[i]}; color:#1E162B;">P${i + 1}</span> <strong>${esc(o.n)}</strong></div>
-      <div class="winkel-prijs">${bz[i] ? t : '<span style="color:var(--grijs); font-weight:600;">Rijd naar P' + (i + 1) + '</span><button type="button" class="gps" onclick="Stad.route(' + i + ')">📍 GPS</button>'}</div>
+      <div class="winkel-prijs">${bz[i] ? t : '<span style="color:var(--grijs); font-weight:600;">Rijd naar P' + (i + 1) + '</span><button type="button" class="gps" onclick="Stad.route(' + i + '); sluitMissie()">📍 GPS</button>'}</div>
       ${bz[i] ? `<label class="wp">② Prijs bij ${esc(o.n)}: € <input class="wp-in" data-i="${i}" inputmode="decimal" autocomplete="off" value="${esc(wp[i])}" placeholder="?"> ${goedkoopst ? '<span class="tag">← jouw laagste</span>' : ""} ${check}</label>` : ""}
     </div>`;
   }).join("");
@@ -525,13 +526,14 @@ function controleerAntwoord() {
     if (optijd) munt += 10;
     S.game.munten += munt; S.game.verdiend += munt;
     const vraagMunt = vraagGemaakt("hoofdvraag", fouten === 0 && !x.hint, true);
+    const berExtra = berekeningBeloning(eigen);
     S.game.reeks = fouten === 0 ? S.game.reeks + 1 : 0; S.game.beste = Math.max(S.game.beste, S.game.reeks);
     const prijzen = winkelsVan(m).map(prijsVan);
     S.bespaard = r2((S.bespaard || 0) + Math.max(...prijzen) - goedAntw);
     badges(m);
     timerEind = 0;
     fb.className = "feedback goed";
-    fb.innerHTML = `✅ <strong>Deal gekocht voor ${eur(goedAntw)}!</strong> +${x.punten} punten · +${munt + vraagMunt} 🪙${optijd ? " (tijdbonus!)" : ""} <span class="klein">· 📝 ${vragenAantal()}/${VRAGEN_DOEL} vragen</span>`;
+    fb.innerHTML = `✅ <strong>Deal gekocht voor ${eur(goedAntw)}!</strong> +${x.punten} punten · +${munt + vraagMunt} 🪙${optijd ? " (tijdbonus!)" : ""} <span class="klein">· 📝 ${vragenAantal()}/${VRAGEN_DOEL} vragen</span>${berExtra}`;
     toonGoedUitleg(m, x, false); toonStappen();
     $("naMissie").style.display = "block";
     Stad.geslaagd(munt, m.nr);
@@ -663,12 +665,13 @@ function bezoekWinkel(i) {
   bz[i] = true; toonWinkels(); bewaar();
   if (alleBezocht(m) && !item(m.id).opgelost) {
     const fb = $("feedbackBox"); fb.className = "feedback hint";
-    fb.textContent = "🛍️ Alle drie de winkels bezocht! Reken nu uit waar het het goedkoopst is.";
+    fb.textContent = "🛍️ Alle drie de winkels bezocht! Reken nu uit waar het het goedkoopst is.";  setTimeout(openMissie, 1200);
   }
   return tekstVan(winkelsVan(m)[i]);
 }
 function gepakt() {
-  const boete = Math.min(15, S.game.munten); S.game.munten -= boete; S.wanted = 0;
+  const boete = 0;   // je raakt nooit munten kwijt als straf
+  S.wanted = 0;
   Stad.zetWanted(0); updateHud(); bewaar(); return boete;
 }
 function ontsnapt() { S.wanted = Math.max(0, (S.wanted || 0) - 1); Stad.zetWanted(S.wanted); updateHud(); bewaar(); }
@@ -866,3 +869,30 @@ $("inNaam").addEventListener("input", () => { $("inNaam").style.borderColor = ""
   box.firstChild.onclick = () => { S = oud; S.game = Object.assign(nieuweStaat("", "", "b").game, S.game || {}); huidig = Math.min(S.huidig || 0, MISSIES.length - 1); naarSpel(); };
   $("loginMelding").before(box);
 })();
+
+/* =============================================================
+   POP-UP: de missie en de vragen verschijnen als pop-up boven de stad.
+   Het spel pauzeert zolang de pop-up open is. Klik op de missie linksboven
+   in de stad (of op 📋 Missie) om hem weer te openen.
+   ============================================================= */
+function openMissie() {
+  if (!S || $("schermSpel").classList.contains("hidden")) return;
+  zetRekenmachine("rmPlekMissie");
+  if (!$("modalMissie").classList.contains("open")) openModal("modalMissie");
+}
+function sluitMissie() { sluitModal("modalMissie"); }
+
+/* =============================================================
+   EXTRA MUNTEN VOOR JE BEREKENING: schrijf je berekening op (met een
+   getal en een rekenteken, bijv. 3,5 × 1000 = 3500) en je krijgt +2 🪙 extra
+   bij een goed antwoord.
+   ============================================================= */
+const BEREKENING_BONUS = 2;
+const berekeningOk = s => { s = String(s || ""); return /\d/.test(s) && /[x×*:\/+\-−=÷]/.test(s) && s.replace(/\s/g, "").length >= 3; };
+function berekeningBeloning(ber) {
+  if (!S || !berekeningOk(ber)) return "";
+  S.game.munten += BEREKENING_BONUS; S.game.verdiend += BEREKENING_BONUS; S.game.berekeningBonus = (S.game.berekeningBonus || 0) + 1;
+  updateHud();
+  return ` <span class="munt-erbij">+${BEREKENING_BONUS} 🪙 voor je berekening</span>`;
+}
+const BER_LABEL = `✍️ Je berekening <span class="ber-bonus">+${2} 🪙 extra als je hem opschrijft!</span>`;

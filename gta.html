@@ -538,6 +538,19 @@
   .shop-kleur { width:48px; height:48px; border-radius:50%; border:3px solid #fff3; box-shadow:0 2px 8px #0008; }
   .munt-erbij { display:inline-block; background:#F0C000; color:#000; font-weight:800; border-radius:3px; padding:0 6px; margin-left:4px; }
   #hudVragen.klaar { border-color:#72CC72; color:#72CC72; }
+
+  /* ---- groot spel, missie en vragen als pop-up ---- */
+  .wrap:has(#schermSpel:not(.hidden)) { max-width: 1600px; }
+  .game-grid { grid-template-columns: 1fr !important; }
+  .game-grid .canvas-box canvas#stadCanvas { aspect-ratio: auto !important; width: 100%; height: min(80vh, 64vw) !important; min-height: 340px; }
+  .missie-pop .missie-modal { max-width: 1000px; width: 100%; max-height: 92vh; padding: 0; border: 2px solid #F0C000; background: #16161a; position: relative; }
+  .missie-pop .missie-modal > .phone-card { margin: 0; border: 0; box-shadow: none; }
+  .missie-sluit { position: sticky; top: 0; float: right; z-index: 3; margin: 8px 8px 0 0; background: #F0C000; color: #000; border: 2px solid #000; border-radius: 4px; padding: 7px 12px; font-weight: 800; cursor: pointer; }
+  .missie-sluit:hover { background: #ffd633; }
+  .btn-missie { background: #F0C000 !important; color: #000 !important; border-color: #F0C000 !important; }
+  .ber-bonus { display:inline-block; background:#F0C000; color:#000; font-weight:800; font-size:.78rem; border-radius:3px; padding:1px 6px; margin-left:4px; }
+  .ber-in { width:100%; min-height:44px; margin-top:4px; background:#0f0f12; color:#fff; border:1px dashed #F0C000; border-radius:4px; padding:8px; font-size:1rem; }
+  .ber-lab { display:block; margin-top:10px; font-weight:700; font-size:.9rem; color:#ddd; }
   #exportTekst { background: #0f0f12; color: #ddd; border-color: #2a2a31 !important; }
 </style>
 </head>
@@ -630,7 +643,8 @@
         <span id="opslaanStatus" style="font-size:0.78rem; color:var(--groen); font-weight:700; margin-left:8px;"></span>
       </div>
       <div style="display:flex; flex-wrap:wrap; gap:7px;">
-        <button class="btn-sec" onclick="openGarage()">🏎️ Garage & Winkel (pimp je auto)</button>
+        <button class="btn-sec btn-missie" onclick="openMissie()">📋 Missie</button>
+        <button class="btn-sec" onclick="openGarage()">🔧 Werkplaats (pimp je auto)</button>
         <button class="btn-sec" id="btnEindtoets" onclick="openEindtoets()">🏆 Eindtoets (slot)</button>
         <button class="btn-cyaan" onclick="openExport()">📋 Kopieer voor Forms</button>
       </div>
@@ -652,10 +666,11 @@
           </div>
         </div>
         <div class="card" style="margin-top:10px; padding:12px; font-size:0.84rem;">
-          <strong style="color:var(--paars);">Besturing:</strong> ▲ gas · ▼ rem/achteruit · ◀ ▶ sturen (pijltjes of WASD) · spatie = handrem (driften!) · P = pijltje boven je auto aan/uit · Shift = nitro (als je die hebt) · C = camera · H = toeter · R = radio · M = geluid · F = volledig scherm · E = opladen · K = grote kaart.<br><strong style="color:var(--paars);">🚔 Politie & straf:</strong> patrouilles rijden altijd rond. Foute deal, keihard langs de politie of een politieauto rammen = Wanted-ster. Botsen, iemand aanrijden of door rood rijden = 5 seconden stilstaan.<br><strong style="color:var(--paars);">🏎️ Garage:</strong> met je munten koop je een andere auto, lak, velgen, spoiler, neon, nitro, toeters en radiozenders.<br><strong style="color:var(--paars);">🧭 Navigatie:</strong> bovenin staat waar je heen moet ("Over 40 m linksaf"). Volg de paarse lijn op de kaart. Laat je het stuur los, dan rijdt de auto vanzelf recht.<br><strong style="color:var(--paars);">⚡ Energie:</strong> tijdens het rijden raakt je energie op. Maak bij het oplaadstation (⚡) een vraag met een verhoudingstabel om weer op te laden.<br><strong style="color:var(--paars);">🏁 Checkpoints:</strong> bij elke winkel én bij de blauwe ⚡-ringen onderweg los je eerst een som op. Pas als hij goed is, mag je verder.<br><strong style="color:var(--paars);">GPS:</strong> tik op de stad of op 📍 GPS bij een winkel, dan rijdt je auto er vanzelf heen. Bij Wanted-sterren komt de politie: rijd weg of ga naar <strong>SPUIT &amp; WIS</strong> (€ op de kaart).
+          <strong style="color:var(--paars);">Besturing:</strong> ▲ gas · ▼ rem/achteruit · ◀ ▶ sturen (pijltjes of WASD) · spatie = handrem (driften!) · P = pijltje boven je auto aan/uit · Shift = nitro (als je die hebt) · C = camera · H = toeter · R = radio · M = geluid · F = volledig scherm · E = opladen · K = grote kaart.<br><strong style="color:var(--paars);">🚔 Politie & straf:</strong> patrouilles rijden altijd rond. Foute deal, keihard langs de politie of een politieauto rammen = Wanted-ster. Botsen of iemand aanrijden = 5 seconden stilstaan. Door rood rijden mag (er zijn geen stoplichten).<br><strong style="color:var(--paars);">💰 Buit jatten:</strong> ergens in de stad ligt een buit. Breng hem naar SPUIT &amp; WIS voor +15 🪙. Rijd je samen? Dan kun je de buit van een klasgenoot jatten door tegen hem aan te rijden. Je eigen munten raak je nooit kwijt.<br><strong style="color:var(--paars);">🏎️ Driften:</strong> stuur hard in bij hoge snelheid of houd spatie ingedrukt: je auto glijdt en laat slipsporen achter.<br><strong style="color:var(--paars);">✍️ Berekening:</strong> schrijf bij een vraag je berekening op (bijv. 80 : 100 × 25 = 20). Is je antwoord goed, dan krijg je <b>+2 🪙 extra</b>.<br><strong style="color:var(--paars);">🔥 Schansen:</strong> rijd hard (70 km/u of meer) over een schans (🔥 op de kaart) en spring door de vuurring. Los dan de opdracht op voor +50 🪙.<br><strong style="color:var(--paars);">🔧 Werkplaats:</strong> klik op 🔧 in de stad of rijd naar SPUIT &amp; WIS (€). Met je verdiende munten koop je een andere auto, lak, velgen, spoiler, neon, nitro, toeters en radiozenders.<br><strong style="color:var(--paars);">🧭 Navigatie:</strong> bovenin staat waar je heen moet ("Over 40 m linksaf"). Volg de paarse lijn op de kaart. Laat je het stuur los, dan rijdt de auto vanzelf recht.<br><strong style="color:var(--paars);">⚡ Energie:</strong> tijdens het rijden raakt je energie op. Maak bij het oplaadstation (⚡) een vraag met een verhoudingstabel om weer op te laden.<br><strong style="color:var(--paars);">🏁 Checkpoints:</strong> bij elke winkel én bij de blauwe ⚡-ringen onderweg los je eerst een som op. Pas als hij goed is, mag je verder.<br><strong style="color:var(--paars);">GPS:</strong> tik op de stad of op 📍 GPS bij een winkel, dan rijdt je auto er vanzelf heen. Bij Wanted-sterren komt de politie: rijd weg of ga naar <strong>SPUIT &amp; WIS</strong> (€ op de kaart).
         </div>
       </div>
 
+      <div class="modal-bg missie-pop" id="modalMissie"><div class="modal missie-modal"><button type="button" class="missie-sluit" onclick="sluitMissie()">🚗 Verder rijden ✕</button>
       <div class="phone-card" id="missiePaneel">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
           <span class="eindterm-tag" id="missieEindterm">WI/K/5.4</span>
@@ -672,7 +687,7 @@
         <div class="winkels-lijst" id="winkelsLijst"></div>
 
         <div class="reken-box" id="rekenBox">
-          <label for="inBerekening">Je berekening (mag kort):</label>
+          <label for="inBerekening">✍️ Je berekening <span class="ber-bonus">+2 🪙 extra als je hem opschrijft!</span></label>
           <textarea id="inBerekening" placeholder="Bijv. 80 : 100 × 25 = 20 → 80 − 20 = 60"></textarea>
 
           <label for="inAntwoord">③ De laagste prijs in euro's:</label>
@@ -725,6 +740,7 @@
         </div>
         </div>
       </div>
+      </div></div>
     </div>
   </section>
 
@@ -746,7 +762,7 @@
 <div class="modal-bg" id="modalGarage">
   <div class="modal" style="max-width:860px;">
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; gap:8px; flex-wrap:wrap;">
-      <strong style="color:var(--paars); font-family:'Anton',sans-serif; font-weight:400; letter-spacing:1px; font-size:1.3rem;">🏎️ SPUIT & WIS · Garage & Winkel</strong>
+      <strong style="color:var(--paars); font-family:'Anton',sans-serif; font-weight:400; letter-spacing:1px; font-size:1.3rem;">🔧 Werkplaats · SPUIT & WIS</strong>
       <span style="display:flex; gap:6px;"><button class="btn-cyaan" style="padding:6px 12px;" onclick="bekijkAuto()">👀 Bekijk je auto</button><button class="btn-sec" style="padding:5px 10px;" onclick="sluitModal('modalGarage')">✕</button></span>
     </div>
     <p style="font-size:0.95rem;">Jouw munten: <strong id="garageMunten" style="color:var(--roze);">0 🪙</strong> <span class="klein">· verdien munten met missies en door muntjes op straat te pakken</span></p>

@@ -86,3 +86,12 @@ GitHub → **Settings** → **Pages** → *Deploy from a branch* → **main** en
 - Energie- en checkpointvragen tellen niet mee voor de 60.
 - **De eindtoets gaat pas open na 60 vragen.**
 - **Munten per goed antwoord:** missievraag in één keer goed +5 🪙, anders +2 🪙; energie- of checkpointvraag +3 / +1 🪙. Daarbovenop blijft de missiebeloning.
+
+## Update 15 december
+- Groot spelscherm; missie en vragen verschijnen als **pop-up** (spel pauzeert). Klik op de missie linksboven of op 📋 Missie om hem te openen.
+- **Geen stoplichten** meer; tegen auto's aanrijden geeft geen straf; de **politie rijdt nooit tegen je aan**; je raakt **nooit munten kwijt** als straf (Busted = alleen terug naar het bureau).
+- Auto's rijden harder, **driften** (hard insturen of spatie) met **slipsporen** die blijven liggen.
+- **💰 Buit jatten**: breng de buit naar de werkplaats voor +15 🪙; klasgenoten kunnen de buit jatten (niet je munten).
+- **🔥 Schansen**: spring door de vuurring, maak de opdracht en krijg +50 🪙.
+- **🔧 Werkplaats**-knop in de stad (auto aanpassen met verdiende munten).
+- **✍️ Berekening opschrijven = +2 🪙 extra** bij een goed antwoord.
