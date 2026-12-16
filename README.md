@@ -95,3 +95,8 @@ GitHub → **Settings** → **Pages** → *Deploy from a branch* → **main** en
 - **🔥 Schansen**: spring door de vuurring, maak de opdracht en krijg +50 🪙.
 - **🔧 Werkplaats**-knop in de stad (auto aanpassen met verdiende munten).
 - **✍️ Berekening opschrijven = +2 🪙 extra** bij een goed antwoord.
+
+## Update 16 december
+- **🙂 Makkelijk rijden** (standaard): rustiger, rijstrookhulp en zelf afremmen voor auto's en mensen. 🏁 PRO-stand voor gamers.
+- Grotere minikaart. Ronde, mooiere auto's. Motorgeluid kiezen in de werkplaats.
+- **🚶 Uitstappen** (U): rondlopen, winkels binnengaan (👕 kleding, 💈 kapper, 🍔 snackbar, 🕹️ arcade). Kleding en kapsels kopen = eerst een rekenvraag goed. **💦 Waterpistool** (spatie): voetgangers worden nat en vallen om; de politie natspuiten = Wanted-ster.
