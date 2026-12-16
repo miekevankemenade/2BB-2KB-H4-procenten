@@ -10,7 +10,7 @@
 
 const AUTO_START = { motor: "auto", type: "hatch", lak: "wit", velg: "chroom", banden: "normaal", spoiler: "geen", sticker: "geen", neon: "", toeter: "normaal", radio: "pi", zwaai: false, uitlaat: false, nitro: false, turbo: false, booster: false };
 const WINKEL_CATS = [
-  { id: "auto", naam: "🚗 Auto's" }, { id: "lak", naam: "🎨 Lak" }, { id: "wiel", naam: "🛞 Wielen" },
+  { id: "auto", naam: "🚗 Voertuigen" }, { id: "lak", naam: "🎨 Lak" }, { id: "wiel", naam: "🛞 Wielen" },
   { id: "spoiler", naam: "🪽 Spoiler" }, { id: "sticker", naam: "✨ Stickers" }, { id: "neon", naam: "💡 Neon" },
   { id: "tuning", naam: "🚀 Tuning" }, { id: "extra", naam: "🔥 Extra's" }, { id: "motor", naam: "🔊 Motorgeluid" }, { id: "toeter", naam: "📯 Toeter" }, { id: "radio", naam: "📻 Radio" }
 ];
@@ -22,6 +22,12 @@ const WINKEL = [
   { id: "auto-busje", cat: "auto", naam: "Bezorgbusje", prijs: 50, icoon: "🚚", zet: { type: "busje" }, info: "Snelheid ★☆☆ · groot en grappig" },
   { id: "auto-monster", cat: "auto", naam: "Monstertruck", prijs: 150, icoon: "🛻", zet: { type: "suv", banden: "monster", lak: "groen" }, info: "Snelheid ★★☆ · gigantische wielen!" },
   { id: "auto-sport", cat: "auto", naam: "Sportwagen", prijs: 120, icoon: "🏎️", zet: { type: "sport" }, info: "Snelheid ★★★ · de snelste!" },
+  { id: "auto-motor", cat: "auto", naam: "Motor", prijs: 130, icoon: "🏍️", zet: { type: "motor" }, info: "Snelheid ★★★ · op twee wielen, met helm in jouw kleur" },
+  { id: "auto-kart", cat: "auto", naam: "Go-kart", prijs: 110, icoon: "🏁", zet: { type: "kart" }, info: "Snelheid ★★★ · laag en supersnel" },
+  { id: "auto-limo", cat: "auto", naam: "Limousine", prijs: 100, icoon: "🤵", zet: { type: "limo", lak: "zwart" }, info: "Snelheid ★★☆ · extra lang en chic" },
+  { id: "auto-pickup", cat: "auto", naam: "Pick-up truck", prijs: 70, icoon: "🛻", zet: { type: "pickup" }, info: "Snelheid ★★☆ · stoer en hoog" },
+  { id: "auto-ijs", cat: "auto", naam: "IJscowagen", prijs: 90, icoon: "🍦", zet: { type: "ijs", lak: "roze" }, info: "Snelheid ★☆☆ · met een reuzenijsje op het dak" },
+  { id: "auto-bus", cat: "auto", naam: "Stadsbus", prijs: 80, icoon: "🚌", zet: { type: "bus" }, info: "Snelheid ★☆☆ · reuzegroot!" },
 
   { id: "lak-wit", cat: "lak", naam: "Wit", prijs: 0, kleur: "#e8e8e8", zet: { lak: "wit" } },
   { id: "lak-zwart", cat: "lak", naam: "Glanzend zwart", prijs: 15, kleur: "#15161a", zet: { lak: "zwart" } },

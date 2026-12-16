@@ -191,7 +191,7 @@ function openTank(modus, opties) {
   if (modus) { tankModus = modus; tankOpties = opties || {}; }
   tankStaat();
   TQ = maakTankvraag(); tankPogingen = 0; tankHint = false; tankStart = Date.now();
-  $("tankTitel").textContent = { leeg: "⚡ Energie op! Laad je auto op", zelf: "⚡ Oplaadstation", checkpoint: "🏁 Checkpoint! Los de som op", stunt: "🔥 STUNT! Los de som op voor +50 🪙", aankoop: "🛍️ Reken deze som uit om te betalen", winkel: `🛍️ ${tankOpties.naam || "Winkel"}: eerst een som` }[tankModus];
+  $("tankTitel").textContent = { leeg: "⚡ Energie op! Laad je auto op", zelf: "⚡ Oplaadstation", checkpoint: "🏁 Checkpoint! Los de som op", stunt: "🔥 STUNT! Los de som op voor +50 🪙", borg: "🚔 Borg betalen: reken dit uit en je bent vrij", aankoop: "🛍️ Reken deze som uit om te betalen", winkel: `🛍️ ${tankOpties.naam || "Winkel"}: eerst een som` }[tankModus];
   const vast = TANK_VERPLICHT(tankModus);
   $("tankSluit").style.display = vast ? "none" : ""; $("modalTank").dataset.vast = vast ? "1" : "";
   tekenTank(); zetRekenmachine("rmPlekTank"); openModal("modalTank");

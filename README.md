@@ -111,3 +111,9 @@ GitHub → **Settings** → **Pages** → *Deploy from a branch* → **main** en
 - Te voet: spatie = springen, X = waterpistool, V = 🩴 slipper, L = liggen. Knoppen voor tablets.
 - 🚀 **Tuning** in de werkplaats: turbo, booster (supernitro) en een compleet tuningpakket.
 - 🗺️ **Grote kaart**: alle plekken met naam en icoon, plus een lijst; klik en je auto rijdt erheen.
+
+## Update: eigen huis, auto's jatten, de cel en nieuwe voertuigen
+- 🏠 **Mijn huis** (blok linksonder het midden): kopen voor 100 🪙 na een rekenvraag, inrichten met meubels en muurkleur (gta-huis.js). Bed = +50% energie (1× per 3 min), koelkast = +20% (1× per 2 min).
+- 🚗 **Auto jatten**: te voet naast een auto op straat staan en U drukken. Inleveren bij Spuit & Wis = +10 🪙. De politie in de buurt = Wanted-ster.
+- 🔒 **Busted = de cel**: 15 seconden in de cel bij het politiebureau, of meteen vrij met een goede "borg"-rekenvraag (B).
+- 🚌 **Nieuwe voertuigen** in de werkplaats: motor, go-kart, limousine, pick-up, ijscowagen en stadsbus.
