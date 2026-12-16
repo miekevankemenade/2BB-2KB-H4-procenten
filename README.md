@@ -100,3 +100,14 @@ GitHub → **Settings** → **Pages** → *Deploy from a branch* → **main** en
 - **🙂 Makkelijk rijden** (standaard): rustiger, rijstrookhulp en zelf afremmen voor auto's en mensen. 🏁 PRO-stand voor gamers.
 - Grotere minikaart. Ronde, mooiere auto's. Motorgeluid kiezen in de werkplaats.
 - **🚶 Uitstappen** (U): rondlopen, winkels binnengaan (👕 kleding, 💈 kapper, 🍔 snackbar, 🕹️ arcade). Kleding en kapsels kopen = eerst een rekenvraag goed. **💦 Waterpistool** (spatie): voetgangers worden nat en vallen om; de politie natspuiten = Wanted-ster.
+
+## Update: nieuwe plekken, tuning en de naam GTW
+- De game heet nu **GTW – Grand Theft Wiskunde**.
+- 🏟️ **Stadion**: mini-voetbal met keepers. Loop of ren tegen de bal, scoor = +3 🪙.
+- 🏖️ **Strand** (west, naast de stad): zwemmen in zee, liggen op een handdoek (L) laadt langzaam energie op.
+- ⛽ **Tankstation**: rijd onder het dak → vraag → tank vol. Met een shop.
+- 🛒 **Supermarkt**: boodschappen kopen voor energie.
+- 🐒 **Apenjungle**: parcours (horden, palen, balk, trampoline, toren) met tijd en record, +8 🪙.
+- Te voet: spatie = springen, X = waterpistool, V = 🩴 slipper, L = liggen. Knoppen voor tablets.
+- 🚀 **Tuning** in de werkplaats: turbo, booster (supernitro) en een compleet tuningpakket.
+- 🗺️ **Grote kaart**: alle plekken met naam en icoon, plus een lijst; klik en je auto rijdt erheen.

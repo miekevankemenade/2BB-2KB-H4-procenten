@@ -8,11 +8,11 @@
    ============================================================= */
 "use strict";
 
-const AUTO_START = { motor: "auto", type: "hatch", lak: "wit", velg: "chroom", banden: "normaal", spoiler: "geen", sticker: "geen", neon: "", toeter: "normaal", radio: "pi", zwaai: false, uitlaat: false, nitro: false };
+const AUTO_START = { motor: "auto", type: "hatch", lak: "wit", velg: "chroom", banden: "normaal", spoiler: "geen", sticker: "geen", neon: "", toeter: "normaal", radio: "pi", zwaai: false, uitlaat: false, nitro: false, turbo: false, booster: false };
 const WINKEL_CATS = [
   { id: "auto", naam: "🚗 Auto's" }, { id: "lak", naam: "🎨 Lak" }, { id: "wiel", naam: "🛞 Wielen" },
   { id: "spoiler", naam: "🪽 Spoiler" }, { id: "sticker", naam: "✨ Stickers" }, { id: "neon", naam: "💡 Neon" },
-  { id: "extra", naam: "🔥 Extra's" }, { id: "motor", naam: "🔊 Motorgeluid" }, { id: "toeter", naam: "📯 Toeter" }, { id: "radio", naam: "📻 Radio" }
+  { id: "tuning", naam: "🚀 Tuning" }, { id: "extra", naam: "🔥 Extra's" }, { id: "motor", naam: "🔊 Motorgeluid" }, { id: "toeter", naam: "📯 Toeter" }, { id: "radio", naam: "📻 Radio" }
 ];
 /* zet: welke instelling het onderdeel verandert · aan: een extra die je aan/uit kunt zetten */
 const WINKEL = [
@@ -63,6 +63,10 @@ const WINKEL = [
   { id: "extra-zwaai", cat: "extra", naam: "Zwaailicht op het dak", prijs: 30, icoon: "🚨", aan: "zwaai" },
   { id: "extra-uitlaat", cat: "extra", naam: "Race-uitlaat met vlammen", prijs: 40, icoon: "💨", aan: "uitlaat", info: "Stoerder motorgeluid + vlammen bij gas" },
   { id: "extra-nitro", cat: "extra", naam: "Nitro", prijs: 90, icoon: "🔥", aan: "nitro", info: "Druk op Shift (of 🔥) voor een turbo-boost" },
+
+  { id: "tuning-turbo", cat: "tuning", naam: "Turbo", prijs: 70, icoon: "🌀", aan: "turbo", info: "+15% topsnelheid en een luchthapper op je motorkap" },
+  { id: "tuning-booster", cat: "tuning", naam: "Booster", prijs: 90, icoon: "🚀", aan: "booster", info: "Supernitro: harder, langer en sneller weer opgeladen (Shift of 🔥)" },
+  { id: "tuning-pakket", cat: "tuning", naam: "Compleet tuningpakket", prijs: 220, icoon: "🏁", zet: { turbo: true, booster: true, nitro: true, uitlaat: true, spoiler: "gt", sticker: "strepen" }, ook: ["tuning-turbo", "tuning-booster", "extra-nitro", "extra-uitlaat", "spoiler-gt", "sticker-strepen"], info: "Turbo + booster + nitro + race-uitlaat + GT-vleugel + racestrepen (goedkoper dan los!)" },
 
   { id: "motor-auto", cat: "motor", naam: "Past bij je auto", prijs: 0, icoon: "🚗", zet: { motor: "auto" }, info: "Het geluid hoort bij je auto" },
   { id: "motor-v8", cat: "motor", naam: "Brullende V8", prijs: 30, icoon: "🦁", zet: { motor: "v8" }, info: "Diep en heel hard" },
@@ -137,6 +141,7 @@ function koop(id) {
     S.game.munten -= w.prijs; S.game.gekocht.push(w.id);
     if (window.Stad && Stad.toast) Stad.toast(`🛒 Gekocht: ${w.naam}!`);
     if (w.aan) a[w.aan] = true; else Object.assign(a, w.zet);
+    (w.ook || []).forEach(id => { if (!S.game.gekocht.includes(id)) S.game.gekocht.push(id); });
   } else if (w.aan) a[w.aan] = !a[w.aan];
   else Object.assign(a, w.zet);
   if (w.cat === "lak") S.kleur = w.kleur && w.kleur[0] === "#" ? w.kleur : "#dfe6ee";

@@ -1,6 +1,6 @@
 /* =============================================================
    WINKELS IN DE STAD — stap uit je auto en loop naar binnen
-   👕 Kledingwinkel · 💈 Kapper · 🍔 Snackbar (🕹️ Arcadehal = mini-games)
+   👕 Kledingwinkel · 💈 Kapper · 🍔 Snackbar · 🛒 Supermarkt · ⛽ Tankshop (🕹️ Arcadehal = mini-games)
    Kleding en kapsels kopen: eerst een rekenvraag goed, dan betaal je met munten.
    Gebruikt globals uit gta.js: S, $, esc, updateHud, bewaar, openModal, sluitModal.
    ============================================================= */
@@ -34,6 +34,23 @@
       { id: "sn-patat", groep: "Menu", naam: "Patatje", prijs: 5, icoon: "🍟", energie: 30 },
       { id: "sn-burger", groep: "Menu", naam: "Burger", prijs: 8, icoon: "🍔", energie: 55 },
       { id: "sn-shake", groep: "Menu", naam: "Milkshake", prijs: 10, icoon: "🥤", energie: 100 }
+    ] },
+    super: { titel: "🛒 Supermarkt", achter: "linear-gradient(135deg,#0f3a1b,#1b1b2e)", tekst: "Doe je boodschappen! Alles wat je koopt, geeft je accu energie.", eten: true, items: [
+      { id: "su-appel", groep: "Groente en fruit", naam: "Appels", prijs: 2, icoon: "🍎", energie: 12 },
+      { id: "su-banaan", groep: "Groente en fruit", naam: "Bananen", prijs: 2, icoon: "🍌", energie: 12 },
+      { id: "su-druif", groep: "Groente en fruit", naam: "Druiven", prijs: 3, icoon: "🍇", energie: 18 },
+      { id: "su-brood", groep: "Brood en zuivel", naam: "Brood", prijs: 3, icoon: "🍞", energie: 20 },
+      { id: "su-melk", groep: "Brood en zuivel", naam: "Melk", prijs: 3, icoon: "🥛", energie: 18 },
+      { id: "su-kaas", groep: "Brood en zuivel", naam: "Kaas", prijs: 5, icoon: "🧀", energie: 30 },
+      { id: "su-pizza", groep: "Diepvries en snoep", naam: "Diepvriespizza", prijs: 7, icoon: "🍕", energie: 45 },
+      { id: "su-choco", groep: "Diepvries en snoep", naam: "Chocolade", prijs: 4, icoon: "🍫", energie: 25 },
+      { id: "su-sport", groep: "Drinken", naam: "Sportdrank", prijs: 9, icoon: "🧃", energie: 70 }
+    ] },
+    tankshop: { titel: "⛽ Tankstation-shop", achter: "linear-gradient(135deg,#3a330f,#1b1b2e)", tekst: "Even een snack onderweg? Wil je tanken: rijd met je auto onder het dak.", eten: true, items: [
+      { id: "ts-knak", groep: "Onderweg", naam: "Broodje knakworst", prijs: 4, icoon: "🌭", energie: 25 },
+      { id: "ts-donut", groep: "Onderweg", naam: "Donut", prijs: 3, icoon: "🍩", energie: 18 },
+      { id: "ts-chips", groep: "Onderweg", naam: "Chips", prijs: 3, icoon: "🥔", energie: 18 },
+      { id: "ts-sap", groep: "Onderweg", naam: "Sapje", prijs: 2, icoon: "🧃", energie: 12 }
     ] }
   };
   const css = document.createElement("style");

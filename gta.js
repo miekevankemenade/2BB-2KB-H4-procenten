@@ -814,7 +814,7 @@ async function toetsNaarDocent() {
    ============================================================= */
 function exportTekst() {
   const regels = [
-    `GTA Prijsjacht – ${MODULE}`,
+    `GTW Prijsjacht (Grand Theft Wiskunde) – ${MODULE}`,
     `Leerling: ${S.naam}`, `Klas: ${S.klas || "-"}`, `Niveau: ${S.niveau === "k" ? "2 Kader (2KB)" : "2 Basis (2BB)"}`,
     `Code: ${S.code || "-"}`, `Datum: ${new Date().toLocaleString("nl-NL")}`, "",
     `Vragen gemaakt: ${vragenAantal()} van ${VRAGEN_DOEL} (${(S.vragen && S.vragen.inEens) || 0} in één keer goed)`,
