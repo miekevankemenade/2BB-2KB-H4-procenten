@@ -126,3 +126,7 @@ GitHub → **Settings** → **Pages** → *Deploy from a branch* → **main** en
 ## Update: waar is mijn opdracht?
 - Gele 🎯-knop (toets O): GPS naar je opdracht. Zwevende bordjes "🎯 OPDRACHT" in de stad, gouden ring op de minikaart en grote kaart, en bovenaan de kaartlijst "Jouw opdracht".
 - Klas 1: het punt wordt niet verklapt (de leerling zoekt het zelf met de assen).
+
+## Update: groene looproute naar je auto
+- Te voet tekent de minikaart (en de grote kaart) een groene route van jou naar je auto, die steeds opnieuw wordt berekend terwijl je loopt. De paarse missieroute verschijnt weer zodra je instapt.
+- Op de grote kaart staat het pijltje JIJ bij jezelf en draait het mee; je auto staat er als 🚗 JOUW AUTO.
