@@ -75,7 +75,7 @@ canvas#stadCanvas{aspect-ratio:4/3!important;cursor:pointer}
 @keyframes knipper{50%{opacity:.4}}
 .h3d-snel{right:12px;bottom:12px;font-family:'Anton','Oswald',sans-serif;font-size:clamp(17px,3vw,26px)}
 .h3d-snel small{font-family:'Oswald',sans-serif;font-size:.55em;opacity:.85}
-.h3d-kaart{left:10px;bottom:10px;width:clamp(120px,28%,200px);aspect-ratio:1;border-radius:6px;border:3px solid rgba(0,0,0,.85);box-shadow:0 4px 14px rgba(0,0,0,.6);background:#222;pointer-events:auto;cursor:zoom-in}
+.h3d-kaart{left:10px;bottom:10px;width:clamp(170px,36%,300px);aspect-ratio:1;border-radius:6px;border:3px solid rgba(0,0,0,.85);box-shadow:0 4px 14px rgba(0,0,0,.6);background:#222;pointer-events:auto;cursor:zoom-in}
 .h3d-straf{display:none;position:absolute;left:50%;top:38%;transform:translate(-50%,-50%);background:rgba(120,0,0,.86);border:3px solid #ff4d4d;border-radius:6px;padding:12px 22px;text-align:center;color:#fff;pointer-events:none;text-shadow:none;min-width:240px}
 .h3d-straf b{display:block;font-family:'Anton','Oswald',sans-serif;font-weight:400;font-size:clamp(26px,5vw,46px);letter-spacing:2px;line-height:1.05}
 .h3d-straf span{display:block;font-family:'Oswald',sans-serif;font-size:clamp(14px,2.2vw,19px);margin-top:4px}
@@ -113,7 +113,7 @@ canvas#stadCanvas{filter:saturate(1.18) contrast(1.07)}
 .h3d-knoppen #h3dTank{background:rgba(63,169,245,.85);border-color:#3FA9F5}
 .h3d-knoppen button.uit{opacity:.45}
 .h3d-knoppen button.k-txt{font-family:'Oswald',sans-serif;font-size:11px;font-weight:700}
-.h3d-samen{left:10px;bottom:calc(clamp(100px,24%,165px) + 18px);font-family:'Oswald',sans-serif;font-size:clamp(11px,1.6vw,13px);background:rgba(0,0,0,.6);padding:4px 8px;border-radius:3px;text-shadow:none}
+.h3d-samen{left:10px;bottom:calc(clamp(170px,36%,300px) + 18px);font-family:'Oswald',sans-serif;font-size:clamp(11px,1.6vw,13px);background:rgba(0,0,0,.6);padding:4px 8px;border-radius:3px;text-shadow:none}
 .h3d-bord{position:absolute;left:10px;top:10px;min-width:200px;max-width:60%;max-height:70%;overflow:auto;background:rgba(0,0,0,.82);border-radius:3px;padding:10px 12px;font-family:'Oswald',sans-serif;color:#fff;display:none;pointer-events:auto;line-height:1.35}
 .h3d-bord h4{font-family:'Anton',sans-serif;font-weight:400;letter-spacing:2px;font-size:18px;margin-bottom:6px;color:#F0C000}
 .h3d-bord table{width:100%;border-collapse:collapse;font-size:13px}.h3d-bord td{padding:3px 4px;border-top:1px solid rgba(255,255,255,.12)}
@@ -128,7 +128,7 @@ const hudHtml = `
 <div class="h3d h3d-energie" id="h3dEnergie"><span>⚡</span><div class="e-balk"><i id="h3dEBalk"></i></div></div>
 <div class="h3d h3d-wijk" id="h3dWijk"></div>
 <div class="h3d h3d-snel" id="h3dSnel">0 <small>KM/U</small></div>
-<canvas class="h3d h3d-kaart" id="h3dKaart" width="320" height="320" title="Klik voor de grote kaart (K)"></canvas>
+<canvas class="h3d h3d-kaart" id="h3dKaart" width="440" height="440" title="Klik voor de grote kaart (K)"></canvas>
 <div class="h3d h3d-nav" id="h3dNav"><span class="pijl" id="h3dNavPijl">⬆</span><span class="wat" id="h3dNavWat"></span></div>
 <div class="h3d h3d-samen" id="h3dSamen" style="display:none"></div>
 <div class="h3d h3d-missie" id="h3dMissie"></div>
@@ -146,6 +146,7 @@ const hudHtml = `
   <button type="button" id="h3dToeter" title="Toeter (H)">📯</button>
   <button type="button" id="h3dNitro" title="Nitro! (Shift)" style="display:none">🔥</button>
   <button type="button" id="h3dPijlKnop" title="Pijltje boven je auto aan/uit (P)">🧭</button>
+  <button type="button" id="h3dRijstijl" title="Makkelijk rijden / PRO">🙂</button>
   <button type="button" id="h3dMini" title="Mini-game: extra energie">🎮</button>
   <button type="button" id="h3dWerk" title="Werkplaats: pas je auto aan met je munten">🔧</button>
   <button type="button" id="h3dTank" title="Opladen: maak een vraag (E)">⚡</button>
@@ -1265,12 +1266,33 @@ function updateLooping(dt) {
     else banner("LOOPING!", "", "#45EDFF", 1400);
   }
 }
+/* =============================================================
+   MAKKELIJK RIJDEN (standaard aan): rustiger optrekken, lagere topsnelheid,
+   geen slippen, de auto blijft in zijn rijstrook en remt zelf af voor
+   auto's en mensen. Gamers zetten met 🙂/🏁 de PRO-stand aan.
+   ============================================================= */
+let makkelijk = (() => { try { return localStorage.getItem("gta-rijstijl") !== "pro"; } catch (e) { return true; } })();
+function zetRijstijlKnop() { const k = H("h3dRijstijl"); if (k) { k.textContent = makkelijk ? "🙂" : "🏁"; k.title = makkelijk ? "Makkelijk rijden staat AAN (klik voor PRO)" : "PRO-rijden staat AAN (klik voor makkelijk)"; } }
+function wisselRijstijl() {
+  makkelijk = !makkelijk; try { localStorage.setItem("gta-rijstijl", makkelijk ? "makkelijk" : "pro"); } catch (e) {}
+  zetRijstijlKnop();
+  toast(makkelijk ? "🙂 Makkelijk rijden: rustiger, je blijft in je rijstrook en de auto remt zelf voor anderen." : "🏁 PRO-rijden: sneller, driften en zelf opletten!", 3000);
+}
+/* afstand tot de dichtstbijzijnde auto of voetganger recht voor je */
+function obstakelVoor() {
+  const fx = Math.sin(speler.h), fz = Math.cos(speler.h); let min = 99, vMin = 0;
+  const kijk = (x, z, v) => { const dx = x - speler.x, dz = z - speler.z, voor = dx * fx + dz * fz, zij = Math.abs(dx * fz - dz * fx); if (voor > 0 && voor < min && zij < 2.3) { min = voor; vMin = v || 0; } };
+  verkeer.forEach(c => kijk(c.x, c.z, c.v)); politie.forEach(c => kijk(c.x, c.z, c.v)); patrouilles.forEach(c => kijk(c.x, c.z, c.v));
+  mensen.forEach(m => m.mesh.visible && kijk(m.mesh.position.x, m.mesh.position.z, 0));
+  Samen.peers.forEach(p => p.auto && kijk(p.rx, p.rz, 0));
+  return { d: min, v: vMin };
+}
 function updateSpeler(dt) {
   if (looping) { updateLooping(dt); return 1; }
   checkLooping(dt);
   const energie = window.Spel && Spel.energie ? Spel.energie() : 100;
   nitroTijd = Math.max(0, nitroTijd - dt); nitroWacht = Math.max(0, nitroWacht - dt);
-  const max = energie <= 0 ? 3 : (speler.max || 24) + (nitroTijd > 0 ? 14 : 0), gas = keys.up && strafTijd <= 0 ? 1 : 0, rem = keys.down && strafTijd <= 0 ? 1 : 0, handrem = keys.rem;
+  const max = energie <= 0 ? 3 : (speler.max || 24) * (makkelijk ? 0.68 : 1) + (nitroTijd > 0 ? 14 : 0), gas = keys.up && strafTijd <= 0 ? 1 : 0, rem = keys.down && strafTijd <= 0 ? 1 : 0, handrem = keys.rem;
   let stuur = strafTijd > 0 ? 0 : (keys.left ? 1 : 0) - (keys.right ? 1 : 0);
   if (gas || rem || stuur || handrem) autopiloot = false;
   let gasWaarde = gas;
@@ -1296,7 +1318,12 @@ function updateSpeler(dt) {
     speler.cirkel = binnenBocht ? (speler.cirkel || 0) + dt : 0;
     if (speler.cirkel > 3) { speler.cirkel = 0; if (route.length > 1) route.shift(); else { route = []; autopiloot = false; } }
   }
-  if (gasWaarde) speler.v += (speler.v < 0 ? 40 : 30) * dt;
+  if (gasWaarde) speler.v += (speler.v < 0 ? 40 : makkelijk ? 16 : 30) * dt;
+  // makkelijk: zelf afremmen als er iets recht voor je is
+  if (makkelijk && speler.v > 3 && !autopiloot) {
+    const o = obstakelVoor(), remAfst = 5 + speler.v * 0.45;
+    if (o.d < remAfst) { const doelV = Math.max(0, o.v - 1, (o.d - 4) * 1.2); if (speler.v > doelV) { speler.v = Math.max(doelV, speler.v - 45 * dt); gasWaarde = 0; } }
+  }
   if (rem) speler.v -= (speler.v > 0 ? 38 : 16) * dt;
   if (!gasWaarde && !rem) speler.v *= 1 - Math.min(1, dt * 0.9);
   if (handrem) speler.v *= 1 - Math.min(1, dt * 1.8);
@@ -1305,13 +1332,18 @@ function updateSpeler(dt) {
   speler.rem = (rem && speler.v > 0) || handrem ? 1 : 0;
   speler.stuur += (stuur - speler.stuur) * Math.min(1, dt * (stuur ? 6 : 12));
   // draaien gaat minder snel naarmate je harder rijdt (geen rondjes meer)
-  speler.h += speler.stuur * 1.9 * klem(speler.v / 6, -1, 1) / (1 + Math.abs(speler.v) / 22) * (handrem ? 2.1 : drift > 0.3 ? 1.35 : 1) * dt;
+  speler.h += speler.stuur * (makkelijk ? 1.7 : 1.9) * klem(speler.v / 6, -1, 1) / (1 + Math.abs(speler.v) / 22) * (handrem ? 2.1 : drift > 0.3 && !makkelijk ? 1.35 : 1) * dt;
   // rijstrookhulp: laat je het stuur los, dan trekt de auto zichzelf recht langs de weg
   if (!stuur && !autopiloot && !handrem && drift < 0.3 && Math.abs(speler.v) > 3) {
     const recht = Math.round(speler.h / (Math.PI / 2)) * (Math.PI / 2), af = hoekVerschil(recht, speler.h);
-    if (Math.abs(af) < 0.45) speler.h += af * Math.min(1, dt * 3);
+    if (Math.abs(af) < (makkelijk ? 0.7 : 0.45)) speler.h += af * Math.min(1, dt * (makkelijk ? 6 : 3));
+    // makkelijk: blijf in het midden van je rijstrook (niet tegen de stoep of een gebouw)
+    if (makkelijk && Math.abs(af) < 0.25) {
+      const langsZ = Math.abs(Math.cos(speler.h)) > 0.9, pos = langsZ ? speler.x : speler.z, lijn = Math.round(pos / 70) * 70;
+      if (Math.abs(pos - lijn) < 8.5) { const strook = pos < lijn ? lijn - 3.6 : lijn + 3.6, d = (strook - pos) * Math.min(1, dt * 1.6); if (langsZ) speler.x += d; else speler.z += d; }
+    }
   }
-  const fx = Math.sin(speler.h), fz = Math.cos(speler.h), grip = handrem ? 1.1 : (stuur && !autopiloot && Math.abs(speler.v) > 20 ? 3.2 : 7) * (1 - Math.min(0.4, weerNu.regen * 0.3));   // hard insturen = driften, handrem (spatie) = flink driften
+  const fx = Math.sin(speler.h), fz = Math.cos(speler.h), grip = handrem ? 1.1 : makkelijk ? 9 * (1 - Math.min(0.15, weerNu.regen * 0.1)) : (stuur && !autopiloot && Math.abs(speler.v) > 20 ? 3.2 : 7) * (1 - Math.min(0.4, weerNu.regen * 0.3));   // hard insturen = driften, handrem (spatie) = flink driften
   if (nitroTijd > 0 && speler.v > 0) speler.v = Math.min(max, speler.v + 18 * dt);
   speler.vx += (fx * speler.v - speler.vx) * Math.min(1, grip * dt);
   speler.vz += (fz * speler.v - speler.vz) * Math.min(1, grip * dt);
@@ -1610,7 +1642,7 @@ function updatePijl() {
    ============================================================= */
 const mk = H("h3dKaart"), mg = mk.getContext("2d");
 function tekenMinikaart() {
-  const W = 320, zoom = 2.4, cx = W / 2, cy = W * 0.62;
+  const W = 440, zoom = 2.6, cx = W / 2, cy = W * 0.6;
   mg.save(); mg.clearRect(0, 0, W, W); mg.fillStyle = "#3b6f8f"; mg.fillRect(0, 0, W, W);
   mg.translate(cx, cy); mg.rotate(Math.PI + speler.h); mg.scale(zoom, zoom); mg.translate(-speler.x, -speler.z);
   mg.drawImage(grondKaart, -HALF, -HALF, 2 * HALF, 2 * HALF);
@@ -2011,7 +2043,7 @@ function wisselRadio() { Geluid.init(); Geluid.radioZet(!Geluid.radio); H("h3dRa
 function wisselBord() { const e = H("h3dBord"); e.style.display = e.style.display === "block" ? "none" : "block"; tekenBord(); }
 function volledig() { if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); else if (box.requestFullscreen) box.requestFullscreen().catch(() => {}); }
 H("h3dCam").onclick = wisselCamera; H("h3dGeluid").onclick = wisselGeluid; H("h3dRadio").onclick = wisselRadio;
-H("h3dMini").onclick = () => { keys = {}; if (window.openMini) window.openMini(); }; H("h3dWerk").onclick = () => { keys = {}; if (window.Spel && Spel.garage) Spel.garage(); }; H("h3dMissie").onclick = () => { keys = {}; if (window.openMissie) window.openMissie(); }; H("h3dPijlKnop").onclick = wisselPijl; zetPijlKnop(); H("h3dNitro").onclick = nitro; H("h3dToeter").onclick = toeter; H("h3dKaartKnop").onclick = () => { keys = {}; openStadkaart(); }; H("h3dKaart").onclick = () => { keys = {}; openStadkaart(); }; H("h3dTank").onclick = () => { keys = {}; if (window.Spel && Spel.tanken) Spel.tanken(false); }; H("h3dScherm").onclick = volledig; H("h3dKlas").onclick = wisselBord; H("h3dKwal").onclick = () => zetKwaliteit(!HOOG);
+H("h3dRijstijl").onclick = () => { keys = {}; wisselRijstijl(); }; zetRijstijlKnop(); H("h3dMini").onclick = () => { keys = {}; if (window.openMini) window.openMini(); }; H("h3dWerk").onclick = () => { keys = {}; if (window.Spel && Spel.garage) Spel.garage(); }; H("h3dMissie").onclick = () => { keys = {}; if (window.openMissie) window.openMissie(); }; H("h3dPijlKnop").onclick = wisselPijl; zetPijlKnop(); H("h3dNitro").onclick = nitro; H("h3dToeter").onclick = toeter; H("h3dKaartKnop").onclick = () => { keys = {}; openStadkaart(); }; H("h3dKaart").onclick = () => { keys = {}; openStadkaart(); }; H("h3dTank").onclick = () => { keys = {}; if (window.Spel && Spel.tanken) Spel.tanken(false); }; H("h3dScherm").onclick = volledig; H("h3dKlas").onclick = wisselBord; H("h3dKwal").onclick = () => zetKwaliteit(!HOOG);
 H("h3dGeluid").textContent = Geluid.aan ? "🔊" : "🔇"; H("h3dKwal").textContent = HOOG ? "HOOG" : "LAAG";
 const ray = new THREE.Raycaster(), muis = new THREE.Vector2(), vloer = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
 cv.addEventListener("pointerdown", e => {
@@ -2142,6 +2174,7 @@ window.Stad = {
   toeter() { toeter(); },
   strafTest(reden) { strafWacht = 0; straf(reden || "test"); },
   get autoSnelheid() { return speler.max || 24; },
+  get makkelijk() { return makkelijk; },
   loslaten() { keys = {}; },
   energieBijgewerkt(n) { Geluid.pling(); banner("⚡ Accu vol!", "100% energie", "#3FA9F5", 1600); leegGemeld = false; },
   get werkt() { return !!THREE_OK; },
