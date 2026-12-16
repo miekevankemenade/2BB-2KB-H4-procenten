@@ -1399,7 +1399,7 @@ function uitstappen() {
   speler.v = speler.vx = speler.vz = 0; autopiloot = false; keys = {};
   persoon = { x: speler.x + Math.cos(speler.h) * -2.2, z: speler.z - Math.sin(speler.h) * -2.2, h: speler.h, mesh: maakPersoon(), stap: 0 };
   botsUit(persoon, 0.45); scene.add(persoon.mesh); teVoet = true;
-  toast("🚶 Je bent uitgestapt! Loop met de pijltjes, Shift = rennen, spatie = springen, X = 💦 waterpistool, V = 🩴 slipper. Ga een winkel binnen of stap weer in (U).", 4200);
+  toast("🚶 Je bent uitgestapt! Loop met de pijltjes, Shift = rennen, spatie = springen, X = 💦 waterpistool, V = 🩴 slipper, J = 🚗 auto hierheen roepen. Ga een winkel binnen of stap weer in (U).", 4200);
   zetLoopKnop();
 }
 function instappen() {
@@ -1408,7 +1408,7 @@ function instappen() {
   if (Math.hypot(persoon.x - speler.x, persoon.z - speler.z) > 5) {
     const c = verkeer.find(c => Math.hypot(c.x - persoon.x, c.z - persoon.z) < 4.2);
     if (c) { jatAuto(c); return; }
-    toast("🚗 Loop terug naar je auto (de pijl wijst hem aan), of ga naast een andere auto staan en druk op U om hem te jatten!", 2600); return;
+    toast("🚗 Je auto is te ver weg. Druk op J (of de 🚗-knop) om hem te roepen, volg de pijl, of jat een auto die naast je staat!", 2600); return;
   }
   staOp(); scene.remove(persoon.mesh); if (persoon.handdoek) scene.remove(persoon.handdoek); persoon = null; teVoet = false; keys = {}; toast("🚗 Weer ingestapt!", 1200); zetLoopKnop();
 }
@@ -1870,8 +1870,24 @@ function liggen() {
   toast("😎 Lekker zonnen… je energie laadt langzaam op. Druk op een pijltje om op te staan.", 3000);
 }
 function staOp() { const p = persoon; if (!p) return; p.lig = false; if (p.handdoek) p.handdoek.visible = false; p.mesh.rotation.x = 0; }
+
+/* ---------- 🚗 auto roepen (J): je auto komt op de weg naast je staan ---------- */
+let roepWacht = 0;
+function roepAuto() {
+  if (!teVoet || !persoon) { toast("🚗 Je zit al in je auto.", 1500); return; }
+  if (cel) { toast("🔒 Vanuit de cel kun je je auto niet roepen.", 1600); return; }
+  if (roepWacht > 0) { toast(`🚗 Even wachten… (${Math.ceil(roepWacht)} s)`, 1200); return; }
+  const x = persoon.x, z = persoon.z, lx = dichtsteLijn(klem(x, -280, 280)), lz = dichtsteLijn(klem(z, -280, 280));
+  if (Math.abs(x - lx) <= Math.abs(z - lz)) { const k = x >= lx ? 1 : -1; speler.x = lx + k * 4; speler.z = klem(z, -276, 276); speler.h = k > 0 ? Math.PI : 0; }
+  else { const k = z >= lz ? 1 : -1; speler.z = lz + k * 4; speler.x = klem(x, -276, 276); speler.h = k > 0 ? Math.PI / 2 : -Math.PI / 2; }
+  speler.v = speler.vx = speler.vz = 0; speler.y = grondY(speler.x, speler.z);
+  if (speler.mesh) { speler.mesh.position.set(speler.x, speler.y, speler.z); speler.mesh.rotation.y = speler.h; }
+  roepWacht = 6; Geluid.toeter(1, speler.toeter);
+  const m = Math.round(Math.hypot(speler.x - x, speler.z - z));
+  toast(m < 6 ? "🚗 Je auto staat naast je. Druk op U om in te stappen!" : `🚗 Je auto staat op de weg, ${m} m bij je vandaan. Volg de pijl en druk op U.`, 3000);
+}
 function updatePlekken(dt) {
-  zoneWacht -= dt; updateGestolen(dt); updateCel(dt);
+  zoneWacht -= dt; roepWacht -= dt; updateGestolen(dt); updateCel(dt);
   updateStadion(dt); updateTankstation(dt); updateStrand(dt); updateApenjungle(dt);
 }
 function maakPlekken() { maakHuis(); maakCel(); maakStadion(); maakTankstation(); maakSupermarkt(); maakStrand(); maakApenjungle(); }
@@ -1879,11 +1895,11 @@ function maakPlekken() { maakHuis(); maakCel(); maakStadion(); maakTankstation()
 const voetKnoppen = (() => {
   const e = document.createElement("div"); e.id = "h3dVoet";
   e.style.cssText = "position:absolute;right:10px;bottom:56px;display:none;flex-direction:column;gap:6px;z-index:7;pointer-events:auto";
-  e.innerHTML = [["spring", "🦘", "Springen (spatie)"], ["spuit", "💦", "Waterpistool (X)"], ["slipper", "🩴", "Slipper (V)"], ["lig", "😎", "Liggen op het strand (L)"]].map(([id, ic, t]) => `<button type="button" data-v="${id}" title="${t}" style="width:46px;height:46px;border-radius:50%;background:rgba(0,0,0,.65);border:2px solid rgba(255,255,255,.35);font-size:22px;color:#fff;padding:0">${ic}</button>`).join("");
+  e.innerHTML = [["roep", "🚗", "Auto hierheen roepen (J)"], ["spring", "🦘", "Springen (spatie)"], ["spuit", "💦", "Waterpistool (X)"], ["slipper", "🩴", "Slipper (V)"], ["lig", "😎", "Liggen op het strand (L)"]].map(([id, ic, t]) => `<button type="button" data-v="${id}" title="${t}" style="width:46px;height:46px;border-radius:50%;background:rgba(0,0,0,.65);border:2px solid rgba(255,255,255,.35);font-size:22px;color:#fff;padding:0">${ic}</button>`).join("");
   cv.parentNode.appendChild(e);
   e.querySelectorAll("button").forEach(b => {
     const v = b.dataset.v;
-    b.addEventListener("pointerdown", ev => { ev.preventDefault(); Geluid.init(); if (v === "spring") keys.rem = true; else if (v === "spuit") keys.spuit = true; else if (v === "slipper") slipper(); else liggen(); });
+    b.addEventListener("pointerdown", ev => { ev.preventDefault(); Geluid.init(); if (v === "spring") keys.rem = true; else if (v === "spuit") keys.spuit = true; else if (v === "slipper") slipper(); else if (v === "roep") roepAuto(); else liggen(); });
     ["pointerup", "pointerleave", "pointercancel"].forEach(t => b.addEventListener(t, () => { if (v === "spring") keys.rem = false; if (v === "spuit") keys.spuit = false; }));
   });
   return e;
@@ -2334,6 +2350,13 @@ function wisselPijl() {
   zetPijlKnop(); toast(pijlAan ? "🧭 Pijltje boven je auto staat AAN: het wijst naar de volgende winkel." : "🧭 Pijltje boven je auto staat UIT.", 2200);
 }
 function updatePijl() {
+  pijl.rotation.x = 0; pijl.material.color.setHex(0xC27BEA);
+  if (teVoet && persoon) {
+    const dA = Math.hypot(speler.x - persoon.x, speler.z - persoon.z);
+    if (!pijlAan && dA < 40 || dA < 4) { pijl.visible = false; return; }
+    pijl.visible = true; pijl.rotation.x = 0.75; pijl.material.color.setHex(0x39ff6a); pijl.position.set(persoon.x, Math.max(0, persoon.y || 0) + 2.9 + Math.sin(tijd * 4) * 0.12, persoon.z);
+    pijl.rotation.y = Math.atan2(speler.x - persoon.x, speler.z - persoon.z); return;
+  }
   const m = huidigeMissie(); if (!m || !pijlAan) { pijl.visible = false; return; }
   const bz = Spel.bezocht(m), open = winkelObj.filter(o => o.wijk === m.wijk && !bz[o.i]);
   if (!open.length) { pijl.visible = false; return; }
@@ -2347,9 +2370,10 @@ function updatePijl() {
    ============================================================= */
 const mk = H("h3dKaart"), mg = mk.getContext("2d");
 function tekenMinikaart() {
+  const F = teVoet && persoon ? persoon : speler;
   const W = 440, zoom = 2.6, cx = W / 2, cy = W * 0.6;
   mg.save(); mg.clearRect(0, 0, W, W); mg.fillStyle = "#3b6f8f"; mg.fillRect(0, 0, W, W);
-  mg.translate(cx, cy); mg.rotate(Math.PI + speler.h); mg.scale(zoom, zoom); mg.translate(-speler.x, -speler.z);
+  mg.translate(cx, cy); mg.rotate(Math.PI + F.h); mg.scale(zoom, zoom); mg.translate(-F.x, -F.z);
   mg.fillStyle = "#e9d49a"; mg.fillRect(STRAND.zee, STRAND.z0, STRAND.x1 - STRAND.zee, STRAND.z1 - STRAND.z0);
   mg.drawImage(grondKaart, -HALF, -HALF, 2 * HALF, 2 * HALF);
   if (route.length) {
@@ -2359,7 +2383,7 @@ function tekenMinikaart() {
   if (routeDoel) { const r = (9 + Math.sin(tijd * 5) * 2.5) / zoom * 2; mg.strokeStyle = "#fff"; mg.lineWidth = 2.5 / zoom; mg.beginPath(); mg.arc(routeDoel.x, routeDoel.z, r, 0, 7); mg.stroke(); }
   const stip = (x, z, kleur, r, tekst, rand = "#000") => {
     mg.fillStyle = kleur; mg.beginPath(); mg.arc(x, z, r / zoom * 2, 0, 7); mg.fill(); mg.strokeStyle = rand; mg.lineWidth = 1.2 / zoom * 2; mg.stroke();
-    if (tekst) { mg.save(); mg.translate(x, z); mg.rotate(-(Math.PI + speler.h)); mg.fillStyle = "#000"; mg.font = `700 ${9 / zoom * 2}px Oswald, "Arial Narrow"`; mg.textAlign = "center"; mg.textBaseline = "middle"; mg.fillText(tekst, 0, 0.5); mg.restore(); }
+    if (tekst) { mg.save(); mg.translate(x, z); mg.rotate(-(Math.PI + F.h)); mg.fillStyle = "#000"; mg.font = `700 ${9 / zoom * 2}px Oswald, "Arial Narrow"`; mg.textAlign = "center"; mg.textBaseline = "middle"; mg.fillText(tekst, 0, 0.5); mg.restore(); }
   };
   const m = huidigeMissie();
   if (m) { const bz = Spel.bezocht(m); winkelObj.filter(o => o.wijk === m.wijk).forEach(o => stip(o.lot.x, o.lot.z, bz[o.i] ? "#777" : hexCss(KLEUR_P[o.i]), 9, bz[o.i] ? "✓" : "P" + (o.i + 1))); }
@@ -2368,7 +2392,7 @@ function tekenMinikaart() {
   SCHANSEN.forEach(s => stip(s.x, s.z, "#ff6a00", 7, "🔥"));
   LOOPINGS.forEach(s => stip(s.x, s.z, "#45EDFF", 7, "🌀"));
   kaartPlekken().forEach(q => { if (!q.klein && q.e !== "🔧" && q.e !== "🚓") stip(q.x, q.z, q.kl, 9, q.e); });
-  if (persoon) stip(persoon.x, persoon.z, "#fff", 5);
+  if (persoon) stip(speler.x, speler.z, "#39ff6a", 10, "🚗");
   Samen.peers.forEach(p => { if (p.lo && p.loper && p.loper.visible) stip(p.lrx, p.lrz, "#C27BEA", 5); });
   if (cp) stip(cp.x, cp.z, "#3FA9F5", 8, "⚡");
   stip(BUREAU.x, BUREAU.z, "#2a6bff", 7, "P", "#fff");
@@ -2378,13 +2402,14 @@ function tekenMinikaart() {
   mg.restore();
   mg.fillStyle = "#fff"; mg.strokeStyle = "#000"; mg.lineWidth = 2;
   mg.beginPath(); mg.moveTo(cx, cy - 11); mg.lineTo(cx + 8, cy + 9); mg.lineTo(cx, cy + 4); mg.lineTo(cx - 8, cy + 9); mg.closePath(); mg.fill(); mg.stroke();
-  // ligt de bestemming buiten de minikaart? Dan een paarse pijl aan de rand
-  if (routeDoel) {
-    const a = Math.PI + speler.h, dx = (routeDoel.x - speler.x) * zoom, dz = (routeDoel.z - speler.z) * zoom;
+  // ligt de bestemming (of te voet: je auto) buiten de minikaart? Dan een pijl aan de rand
+  const randDoel = teVoet && persoon ? speler : routeDoel;
+  if (randDoel) {
+    const a = Math.PI + F.h, dx = (randDoel.x - F.x) * zoom, dz = (randDoel.z - F.z) * zoom;
     const X = dx * Math.cos(a) - dz * Math.sin(a), Y = dx * Math.sin(a) + dz * Math.cos(a);
     if (Math.abs(cx + X - W / 2) > W / 2 - 14 || Math.abs(cy + Y - W / 2) > W / 2 - 14) {
       const hoek = Math.atan2(Y, X), m = 22, sx = klem(cx + X, m, W - m), sy = klem(cy + Y, m, W - m);
-      mg.save(); mg.translate(sx, sy); mg.rotate(hoek); mg.fillStyle = "#C27BEA"; mg.strokeStyle = "#000"; mg.lineWidth = 3;
+      mg.save(); mg.translate(sx, sy); mg.rotate(hoek); mg.fillStyle = teVoet ? "#39ff6a" : "#C27BEA"; mg.strokeStyle = "#000"; mg.lineWidth = 3;
       mg.beginPath(); mg.moveTo(16, 0); mg.lineTo(-10, -12); mg.lineTo(-4, 0); mg.lineTo(-10, 12); mg.closePath(); mg.stroke(); mg.fill(); mg.restore();
     }
   }
@@ -2406,6 +2431,13 @@ function navInstructie() {
   return { soort: "doel", tekst: afstand < 15 ? "Je bent er bijna!" : `Rechtdoor, nog ${Math.round(afstand / 5) * 5} m`, afstand };
 }
 function updateNav() {
+  if (teVoet && persoon) {
+    const e = H("h3dNav");
+    const dx = speler.x - persoon.x, dz = speler.z - persoon.z, dA = Math.hypot(dx, dz), a = hoekVerschil(Math.atan2(dx, dz), persoon.h);
+    e.classList.add("aan"); e.classList.remove("om");
+    H("h3dNavPijl").textContent = dA < 5 ? "🚗" : Math.abs(a) > 2.4 ? "↶" : Math.abs(a) < 0.45 ? "⬆" : a > 0 ? "↰" : "↱";
+    H("h3dNavWat").innerHTML = dA < 5 ? `Je staat bij je auto<span class="waar">Druk op U om in te stappen</span>` : `Je auto: ${Math.round(dA)} m<span class="waar">Volg de pijl · J = auto hierheen roepen</span>`; return;
+  }
   const e = H("h3dNav"), n = navInstructie();
   if (!n) { e.classList.remove("aan"); return; }
   e.classList.add("aan"); e.classList.toggle("om", n.soort === "om");
@@ -2456,7 +2488,8 @@ function tekenStadkaart() {
   politie.concat(patrouilles).forEach(c2 => stip(c2.x, c2.z, c2.patrouille && !wanted ? "#2a6bff" : "#e2342a", null, 6));
   g.save(); g.translate(px(speler.x), px(speler.z)); g.rotate(-speler.h + Math.PI);
   g.fillStyle = "#fff"; g.strokeStyle = "#000"; g.lineWidth = 2.5; g.beginPath(); g.moveTo(0, -14); g.lineTo(10, 11); g.lineTo(0, 5); g.lineTo(-10, 11); g.closePath(); g.fill(); g.stroke(); g.restore();
-  g.fillStyle = "#fff"; g.font = "700 13px Oswald, 'Arial Narrow'"; g.textBaseline = "alphabetic"; g.fillText("JIJ", px(speler.x), px(speler.z) - 18);
+  g.fillStyle = "#fff"; g.font = "700 13px Oswald, 'Arial Narrow'"; g.textBaseline = "alphabetic"; g.fillText(teVoet ? "🚗 AUTO" : "JIJ", px(speler.x), px(speler.z) - 18);
+  if (teVoet && persoon) { g.fillStyle = "#39ff6a"; g.beginPath(); g.arc(px(persoon.x), px(persoon.z), 8, 0, 7); g.fill(); g.strokeStyle = "#000"; g.lineWidth = 2.5; g.stroke(); g.fillStyle = "#fff"; g.font = "700 14px Oswald, 'Arial Narrow'"; g.textAlign = "center"; g.textBaseline = "alphabetic"; g.fillText("JIJ 🚶", px(persoon.x), px(persoon.z) - 12); }
 }
 H("grootKaart").addEventListener("pointerdown", e => {
   const c = H("grootKaart"), b = c.getBoundingClientRect(), s = c.width / (2 * HALF + 40);
@@ -2775,6 +2808,7 @@ addEventListener("keydown", e => {
   if (e.key === "e" || e.key === "E") { keys = {}; if (window.Spel && Spel.tanken) Spel.tanken(false); return; }
   const k = e.key.toLowerCase();
   if (k === "b") { borg(); return; }
+  if (k === "j") { roepAuto(); return; }
   if (k === "x") { if (teVoet) keys.spuit = true; return; } if (k === "v") { slipper(); return; } if (k === "l") { liggen(); return; }
   if (k === "k") { keys = {}; openStadkaart(); return; }
   if (k === "c") wisselCamera(); else if (k === "h") toeter(); else if (k === "m") wisselGeluid(); else if (k === "r") wisselRadio(); else if (k === "f") volledig(); else if (k === "q") zetKwaliteit(!HOOG);
@@ -2870,8 +2904,11 @@ function bouw() {
   garageRing.rotation.x = -Math.PI / 2; garageRing.position.set(GARAGE.x, 0.25, GARAGE.z); scene.add(garageRing);
   koplamp = new THREE.SpotLight(0xfff2cc, 0, 70, 0.55, 0.5, 1.2); koplamp.position.set(0, 0.8, 2.3); koplamp.target.position.set(0, 0, 16);
   bouwSpelerAuto();
-  const pg = new THREE.ConeGeometry(0.75, 2.2, 3); pg.rotateX(Math.PI / 2);
-  pijl = new THREE.Mesh(pg, new THREE.MeshBasicMaterial({ color: 0xA35EC9 })); scene.add(pijl);
+  // navigatiepijl: een platte, dikke pijl met zwarte rand (punt wijst naar +z)
+  const ps = new THREE.Shape(); ps.moveTo(-0.38, -1.25); ps.lineTo(0.38, -1.25); ps.lineTo(0.38, 0.05); ps.lineTo(0.95, 0.05); ps.lineTo(0, 1.3); ps.lineTo(-0.95, 0.05); ps.lineTo(-0.38, 0.05); ps.closePath();
+  const pg = new THREE.ExtrudeGeometry(ps, { depth: 0.24, bevelEnabled: false }); pg.translate(0, 0, -0.12); pg.rotateX(Math.PI / 2);
+  pijl = new THREE.Mesh(pg, new THREE.MeshBasicMaterial({ color: 0xC27BEA })); pijl.rotation.order = "YXZ";
+  pijl.add(new THREE.LineSegments(new THREE.EdgesGeometry(pg), new THREE.LineBasicMaterial({ color: 0x000000 }))); scene.add(pijl);
   maakCheckpoint();
   maakVerkeer(HOOG ? 38 : 24); maakMensen(70); maakMuntjes(60); maakBuit(); maakSchansen(); maakRook(); maakRegen(); maakLoopings(); maakDeuren(); maakPlekken(); maakEffecten();
   maakOmgeving();

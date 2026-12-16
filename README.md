@@ -117,3 +117,8 @@ GitHub → **Settings** → **Pages** → *Deploy from a branch* → **main** en
 - 🚗 **Auto jatten**: te voet naast een auto op straat staan en U drukken. Inleveren bij Spuit & Wis = +10 🪙. De politie in de buurt = Wanted-ster.
 - 🔒 **Busted = de cel**: 15 seconden in de cel bij het politiebureau, of meteen vrij met een goede "borg"-rekenvraag (B).
 - 🚌 **Nieuwe voertuigen** in de werkplaats: motor, go-kart, limousine, pick-up, ijscowagen en stadsbus.
+
+## Update: auto terugvinden
+- Te voet wijst een groene pijl boven je hoofd naar je auto, de navigatie zegt hoe ver hij is en de minikaart volgt jou (met 🚗 erop).
+- J (of de 🚗-knop) = je auto komt op de weg naast je staan.
+- 4BB: de paarse GPS-route naar de missieplek staat altijd aan. De navigatiepijl is een duidelijke platte pijl geworden.
