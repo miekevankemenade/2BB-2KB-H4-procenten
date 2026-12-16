@@ -122,3 +122,7 @@ GitHub → **Settings** → **Pages** → *Deploy from a branch* → **main** en
 - Te voet wijst een groene pijl boven je hoofd naar je auto, de navigatie zegt hoe ver hij is en de minikaart volgt jou (met 🚗 erop).
 - J (of de 🚗-knop) = je auto komt op de weg naast je staan.
 - 4BB: de paarse GPS-route naar de missieplek staat altijd aan. De navigatiepijl is een duidelijke platte pijl geworden.
+
+## Update: waar is mijn opdracht?
+- Gele 🎯-knop (toets O): GPS naar je opdracht. Zwevende bordjes "🎯 OPDRACHT" in de stad, gouden ring op de minikaart en grote kaart, en bovenaan de kaartlijst "Jouw opdracht".
+- Klas 1: het punt wordt niet verklapt (de leerling zoekt het zelf met de assen).
