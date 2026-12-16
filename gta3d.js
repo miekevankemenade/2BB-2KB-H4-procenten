@@ -1317,8 +1317,8 @@ function maakDeuren() {
   });
 }
 const KLEUR_HUID = 0xe0ac69;
-function maakPersoon() {
-  const P = (window.Spel && Spel.staat() && Spel.staat().persoon) || {};
+function maakPersoon(ander) {
+  const P = ander || (window.Spel && Spel.staat() && Spel.staat().persoon) || {};
   const shirt = std({ color: LIN(P.shirtKleur || 0x2f5d8a), roughness: 0.85 }), broek = std({ color: LIN(P.broekKleur || 0x1f3b63), roughness: 0.9 }), huid = std({ color: LIN(P.huid || KLEUR_HUID), roughness: 0.8 });
   const haar = std({ color: LIN(P.haarKleur || 0x3b2414), roughness: 0.7 }), schoen = std({ color: LIN(P.schoenKleur || 0xf2f2f2), roughness: 0.6 }), zwart = std({ color: LIN(0x111111), roughness: 0.3 });
   const g = new THREE.Group();
@@ -1365,7 +1365,7 @@ function instappen() {
   scene.remove(persoon.mesh); persoon = null; teVoet = false; keys = {}; toast("🚗 Weer ingestapt!", 1200); zetLoopKnop();
 }
 function zetLoopKnop() { const k = H("h3dLopen"); if (k) { k.textContent = teVoet ? "🚗" : "🚶"; k.title = teVoet ? "Instappen (U)" : "Uitstappen (U)"; } }
-function persoonBijwerken() { if (!persoon) return; scene.remove(persoon.mesh); persoon.mesh = maakPersoon(); scene.add(persoon.mesh); }
+function persoonBijwerken() { Samen.zend(mijnInfoVeilig()); if (!persoon) return; scene.remove(persoon.mesh); persoon.mesh = maakPersoon(); scene.add(persoon.mesh); }
 function updateLopen(dt) {
   const p = persoon, ren = keys.rennen, v = keys.up ? (ren ? 8 : 4.5) : keys.down ? -2.2 : 0;
   p.h += ((keys.left ? 1 : 0) - (keys.right ? 1 : 0)) * 2.8 * dt;
@@ -1833,6 +1833,7 @@ function tekenMinikaart() {
   LOOPINGS.forEach(s => stip(s.x, s.z, "#45EDFF", 7, "🌀"));
   DEUREN.forEach(d => stip(d.x, d.z, hexCss(d.kleur), 7, d.naam.split(" ")[0]));
   if (persoon) stip(persoon.x, persoon.z, "#fff", 5);
+  Samen.peers.forEach(p => { if (p.lo && p.loper && p.loper.visible) stip(p.lrx, p.lrz, "#C27BEA", 5); });
   if (cp) stip(cp.x, cp.z, "#3FA9F5", 8, "⚡");
   stip(BUREAU.x, BUREAU.z, "#2a6bff", 7, "P", "#fff");
   Samen.peers.forEach(p => { if (p.auto) stip(p.rx, p.rz, "#ffffff", 6, (p.info.n || "?")[0]); });
@@ -2123,12 +2124,13 @@ function sluitPeer(id, stil) {
 }
 function mijnInfo() {
   const S = Spel.staat(), i = Spel.info ? Spel.info() : {};
-  return { t: "i", n: kortNaam(S.naam), k: S.kleur || "#e8e8e8", s: speler.type === "sport" ? 1 : 0, ty: speler.type || "hatch", b: speler.buit ? 1 : 0, m: i.missies || 0, pt: i.punten || 0, w: wanted };
+  return { t: "i", n: kortNaam(S.naam), k: S.kleur || "#e8e8e8", s: speler.type === "sport" ? 1 : 0, ty: speler.type || "hatch", b: speler.buit ? 1 : 0, pp: S.persoon || null, m: i.missies || 0, pt: i.punten || 0, w: wanted };
 }
 const mijnInfoVeilig = () => { try { return mijnInfo(); } catch (e) { return { t: "x" }; } };
 function onBericht(p, b) {
   if (b.t === "p") {
     p.x = b.x; p.z = b.z; p.h = b.h; p.v = b.v; p.t = performance.now();
+    p.lo = !!b.lo; if (b.lo) { p.px = b.px; p.pz = b.pz; p.ph = b.ph; p.pv = b.pv || 0; }
     if (!p.auto) { p.auto = maakAuto(parseInt(String(p.info.k || "#e8e8e8").slice(1), 16) || 0xe8e8e8, "ander", TYPES[p.info.ty] ? p.info.ty : "sport"); p.autoType = p.info.ty; p.rx = b.x; p.rz = b.z; p.rh = b.h; zetLabel(p); }
   } else if (b.t === "i") {
     const nieuw = !p.info.n, kleurAnders = p.info.k !== b.k; p.info = b;
@@ -2156,7 +2158,9 @@ function zetLabel(p) {
 function updateSamen(dt) {
   if (!Samen.aan) return;
   const nu = performance.now();
-  if (nu - Samen.laatstPos > 100) { Samen.laatstPos = nu; Samen.zend({ t: "p", x: +speler.x.toFixed(2), z: +speler.z.toFixed(2), h: +speler.h.toFixed(3), v: +speler.v.toFixed(2) }); }
+  if (nu - Samen.laatstPos > 100) { Samen.laatstPos = nu; const pb = { t: "p", x: +speler.x.toFixed(2), z: +speler.z.toFixed(2), h: +speler.h.toFixed(3), v: +speler.v.toFixed(2) };
+    if (teVoet && persoon) { pb.lo = 1; pb.px = +persoon.x.toFixed(2); pb.pz = +persoon.z.toFixed(2); pb.ph = +persoon.h.toFixed(3); pb.pv = keys.up ? (keys.rennen ? 8 : 4.5) : 0; }
+    Samen.zend(pb); }
   if (nu - Samen.laatstInfo > 2000) { Samen.laatstInfo = nu; Samen.zend(mijnInfoVeilig()); }
   if (tijd - Samen.laatstHallo > 60) zegHallo();
   Samen.peers.forEach(p => {
@@ -2166,7 +2170,24 @@ function updateSamen(dt) {
     p.auto.mesh.position.set(p.rx, grondY(p.rx, p.rz), p.rz); p.auto.mesh.rotation.y = p.rh;
     p.auto.wielen.forEach(w => w.children[0].rotation.x += p.v * dt / 0.36);
     p.auto.mesh.visible = nu - p.t < 15000;
+    updateLoper(p, dt, nu);
   });
+}
+/* Een klasgenoot die uitgestapt is: je ziet hem lopen, met zijn eigen kleren en naam */
+function updateLoper(p, dt, nu) {
+  if (!p.lo || nu - p.t > 15000) { if (p.loper) p.loper.visible = false; return; }
+  const sleutel = JSON.stringify(p.info.pp || {});
+  if (!p.loper || p.loperSleutel !== sleutel) {
+    if (p.loper) scene.remove(p.loper);
+    p.loper = maakPersoon(p.info.pp || {}); p.loperSleutel = sleutel; p.lrx = p.px; p.lrz = p.pz; p.lrh = p.ph; p.lstap = 0;
+    const naam = bord(p.info.n || "Klasgenoot", "#fff", "rgba(0,0,0,.65)", 2.6, 0.65); naam.position.y = 2.7; p.loper.add(naam);
+    scene.add(p.loper);
+  }
+  const oud = Math.min(0.6, (nu - p.t) / 1000), dx = p.px + Math.sin(p.ph) * p.pv * oud, dz = p.pz + Math.cos(p.ph) * p.pv * oud, f = Math.min(1, dt * 10);
+  p.lrx += (dx - p.lrx) * f; p.lrz += (dz - p.lrz) * f; p.lrh += hoekVerschil(p.ph, p.lrh) * f;
+  p.lstap += p.pv * dt * 2.2; const u = p.loper.userData, zw = p.pv ? Math.sin(p.lstap) * 0.6 : 0;
+  u.b1.rotation.x = zw; u.b2.rotation.x = -zw; u.a1.rotation.x = -zw * 0.8; u.a2.rotation.x = zw * 0.8;
+  p.loper.position.set(p.lrx, grondY(p.lrx, p.lrz), p.lrz); p.loper.rotation.y = p.lrh; p.loper.visible = true;
 }
 function telSamen() {
   if (!Samen.aan) return;
