@@ -27,6 +27,12 @@ const WINKEL = [
   { id: "auto-limo", cat: "auto", naam: "Limousine", prijs: 100, icoon: "🤵", zet: { type: "limo", lak: "zwart" }, info: "Snelheid ★★☆ · extra lang en chic" },
   { id: "auto-pickup", cat: "auto", naam: "Pick-up truck", prijs: 70, icoon: "🛻", zet: { type: "pickup" }, info: "Snelheid ★★☆ · stoer en hoog" },
   { id: "auto-ijs", cat: "auto", naam: "IJscowagen", prijs: 90, icoon: "🍦", zet: { type: "ijs", lak: "roze" }, info: "Snelheid ★☆☆ · met een reuzenijsje op het dak" },
+  { id: "auto-fiets", cat: "auto", naam: "Fiets", prijs: 15, icoon: "🚲", zet: { type: "fiets" }, info: "Snelheid ★☆☆ · lekker trappen, met een mandje voorop" },
+  { id: "auto-taxi", cat: "auto", naam: "Taxi", prijs: 60, icoon: "🚕", zet: { type: "taxi", lak: "goud" }, info: "Snelheid ★★☆ · met TAXI-bord op het dak" },
+  { id: "auto-cabrio", cat: "auto", naam: "Cabrio", prijs: 120, icoon: "🏎️", zet: { type: "cabrio" }, info: "Snelheid ★★★ · zonder dak, wind door je haren" },
+  { id: "auto-ambu", cat: "auto", naam: "Ambulance", prijs: 90, icoon: "🚑", zet: { type: "ambu", lak: "wit" }, info: "Snelheid ★★☆ · met zwaailicht" },
+  { id: "auto-brandweer", cat: "auto", naam: "Brandweerauto", prijs: 110, icoon: "🚒", zet: { type: "brandweer", lak: "rood" }, info: "Snelheid ★☆☆ · met ladder en zwaailicht" },
+  { id: "auto-truck", cat: "auto", naam: "Vrachtwagen", prijs: 80, icoon: "🚚", zet: { type: "truck" }, info: "Snelheid ★☆☆ · met grote laadbak" },
   { id: "auto-bus", cat: "auto", naam: "Stadsbus", prijs: 80, icoon: "🚌", zet: { type: "bus" }, info: "Snelheid ★☆☆ · reuzegroot!" },
 
   { id: "lak-wit", cat: "lak", naam: "Wit", prijs: 0, kleur: "#e8e8e8", zet: { lak: "wit" } },

@@ -139,3 +139,7 @@ GitHub → **Settings** → **Pages** → *Deploy from a branch* → **main** en
 - Sturen reageert sneller, ook bij lage snelheid; de rijstrookhulp trekt niet meer terug als je een bocht maakt.
 - Verkeer springt bij afslaan niet meer naar een andere rijbaan.
 - Fix (4BB): vlak bij de missieplek liep de stad vast.
+
+## Update: school, burger, zwembad, fiets en meer voertuigen
+- 🏫 School (huiswerkclub en kantine), 🍔 Burger Baas met drive-thru, 🏊 binnenzwembad met glijbaan.
+- Nieuwe voertuigen: fiets, taxi, cabrio, ambulance, brandweerauto, vrachtwagen.

@@ -46,6 +46,16 @@
       { id: "su-choco", groep: "Diepvries en snoep", naam: "Chocolade", prijs: 4, icoon: "🍫", energie: 25 },
       { id: "su-sport", groep: "Drinken", naam: "Sportdrank", prijs: 9, icoon: "🧃", energie: 70 }
     ] },
+    burger: { titel: "🍔 Burger Baas", achter: "linear-gradient(135deg,#5a1a0a,#2a1a0a)", tekst: "Bestel je menu! Alles geeft je accu energie. (Ook met de auto via de drive-thru.)", eten: true, items: [
+      { id: "bb-burger", groep: "Burgers", naam: "Burger", prijs: 5, icoon: "🍔", energie: 35 },
+      { id: "bb-kip", groep: "Burgers", naam: "Kipburger", prijs: 5, icoon: "🐔", energie: 35 },
+      { id: "bb-veggie", groep: "Burgers", naam: "Veggieburger", prijs: 5, icoon: "🥬", energie: 35 },
+      { id: "bb-nuggets", groep: "Erbij", naam: "Kipnuggets", prijs: 4, icoon: "🍗", energie: 25 },
+      { id: "bb-friet", groep: "Erbij", naam: "Friet", prijs: 3, icoon: "🍟", energie: 20 },
+      { id: "bb-shake", groep: "Drinken en toetje", naam: "Milkshake", prijs: 4, icoon: "🥤", energie: 25 },
+      { id: "bb-ijs", groep: "Drinken en toetje", naam: "IJsje", prijs: 2, icoon: "🍦", energie: 12 },
+      { id: "bb-menu", groep: "Menu", naam: "Baas-menu (burger + friet + drinken)", prijs: 10, icoon: "🍱", energie: 100 }
+    ] },
     tankshop: { titel: "⛽ Tankstation-shop", achter: "linear-gradient(135deg,#3a330f,#1b1b2e)", tekst: "Even een snack onderweg? Wil je tanken: rijd met je auto onder het dak.", eten: true, items: [
       { id: "ts-knak", groep: "Onderweg", naam: "Broodje knakworst", prijs: 4, icoon: "🌭", energie: 25 },
       { id: "ts-donut", groep: "Onderweg", naam: "Donut", prijs: 3, icoon: "🍩", energie: 18 },

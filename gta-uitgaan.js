@@ -11,6 +11,7 @@
     bios: { titel: "🎬 Bioscoop", kleur: "#d0201b", achter: "linear-gradient(135deg,#3a0f0f,#1b1b2e)", tekst: "Kies een film, pak popcorn en geniet." },
     bowling: { titel: "🎳 Bowling", kleur: "#2bf0ff", achter: "linear-gradient(135deg,#0f2a3a,#1b1b2e)", tekst: "Gooi zo veel mogelijk kegels om in 5 beurten." },
     karaoke: { titel: "🎤 Karaoke", kleur: "#7b2ff7", achter: "linear-gradient(135deg,#25103f,#1b1b2e)", tekst: "Zing mee en druk op de maat!" },
+    school: { titel: "🏫 Gemini College", kleur: "#F0C000", achter: "linear-gradient(135deg,#0b2a5a,#1b1b2e)", tekst: "Welkom op school! Haal extra munten bij de huiswerkclub of eet iets in de kantine." },
     sport: { titel: "🏋️ Sportschool", kleur: "#39ff6a", achter: "linear-gradient(135deg,#0f3a1b,#1b1b2e)", tekst: "Loopband, gewichtheffen en boksen. Wie is de sterkste van de klas?" }
   };
   const css = document.createElement("style");
@@ -388,11 +389,36 @@
     raf = requestAnimationFrame(frame); stop.push(() => cancelAnimationFrame(raf));
   }
 
-  const SPEL = { disco, bios, bowling, karaoke, sport };
+  /* ---------------- 🏫 SCHOOL ---------------- */
+  let huiswerkTijd = 0;
+  function school() {
+    muziek(null);
+    const wacht = Math.max(0, 300000 - (Date.now() - huiswerkTijd));
+    zet(kop(`<div class="uit-body"><div class="film-keuze">
+      <button class="btn-cyaan" id="scHuis" ${wacht ? "disabled" : ""}><b>📚 Huiswerkclub</b><br><span class="klein">Maak 3 rekenvragen achter elkaar goed: <b>+15 🪙</b>${wacht ? ` · weer open over ${Math.ceil(wacht / 60000)} min` : ""}</span></button>
+      <button class="btn-cyaan" id="scAppel" ${S.game.munten >= 2 ? "" : "disabled"}><b>🍎 Kantine: appel</b><br><span class="klein">2 🪙 · +15% energie</span></button>
+      <button class="btn-cyaan" id="scBrood" ${S.game.munten >= 3 ? "" : "disabled"}><b>🥪 Kantine: broodje kaas</b><br><span class="klein">3 🪙 · +25% energie</span></button></div>
+      <p class="klein">🔔 Tip: op het schoolplein staan een basketbalpaal, een fietsenrek en een hinkelbaan.</p></div>`));
+    const eet = (p, e, t) => { if (S.game.munten < p) return; S.game.munten -= p; if (window.Spel) Spel.zetEnergie(Spel.energie() + e); updateHud(); bewaar(); toast(t); school(); };
+    $("scAppel").onclick = () => eet(2, 15, "🍎 Gezond! +15% energie"); $("scBrood").onclick = () => eet(3, 25, "🥪 Lekker! +25% energie");
+    $("scHuis").onclick = () => huiswerk(1);
+  }
+  function huiswerk(n) {
+    sluitModal("modalUit");
+    if (!(window.Spel && Spel.tanken)) return;
+    Spel.tanken("aankoop", { klaar: () => {
+      if (n < 3) { toast(`📚 Vraag ${n} van 3 goed! Nog ${3 - n} te gaan.`); setTimeout(() => huiswerk(n + 1), 300); return; }
+      huiswerkTijd = Date.now(); S.game.munten += 15; updateHud(); bewaar(); toast("📚 Huiswerkclub klaar: +15 🪙!");
+      window.openUitgaan("school");
+    } });
+  }
+  window.openSchool = () => window.openUitgaan("school");
+
+  const SPEL = { disco, bios, bowling, karaoke, sport, school };
   window.openUitgaan = function (id) {
     if (!S || !PLEK[id]) return;
     opruimen(); plek = id; bg.style.setProperty("--uk", PLEK[id].kleur);
-    if (!entree[id] || Date.now() - entree[id] > 600000) {
+    if (id !== "school" && (!entree[id] || Date.now() - entree[id] > 600000)) {
       zet(kop(`<div class="uit-body" style="text-align:center;padding:28px"><div style="font-size:54px">🎟️</div><h3>Entree</h3><p>Los eerst een rekenvraag op, dan mag je 10 minuten lang naar binnen.</p><button class="btn-primary" style="width:auto" id="entreeKnop">🧮 Rekenvraag voor de entree</button></div>`));
       $("entreeKnop").onclick = () => { sluitModal("modalUit"); if (window.Spel && Spel.tanken) Spel.tanken("aankoop", { klaar: () => { entree[id] = Date.now(); window.openUitgaan(id); } }); };
       openModal("modalUit"); return;
