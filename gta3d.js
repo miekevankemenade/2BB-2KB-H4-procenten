@@ -160,6 +160,7 @@ const hudHtml = `
   <button type="button" id="h3dMini" title="Mini-game: extra energie">🎮</button>
   <button type="button" id="h3dWerk" title="Werkplaats: pas je auto aan met je munten">🔧</button>
   <button type="button" id="h3dTank" title="Opladen: maak een vraag (E)">⚡</button>
+  <button type="button" id="h3dWheelie" title="Wheelie (Ctrl of Z ingedrukt houden)" style="display:none">🏍️</button>
   <button type="button" id="h3dBlaas" title="Wegblazer (G): blaas iedereen bij je weg">💨</button>
   <button type="button" id="h3dToetsKnop" title="Alle toetsen (T)">⌨️</button>
   <button type="button" id="h3dOpdracht" title="Waar is mijn opdracht? (O)">🎯</button>
@@ -1956,7 +1957,7 @@ const toetsPaneel = (() => {
   const kop = t => `<h4 style="margin:12px 0 4px;color:#C27BEA;font:700 17px Oswald,'Arial Narrow',sans-serif;letter-spacing:.5px">${t}</h4>`;
   e.innerHTML = `<div style="display:flex;align-items:center"><h3 style="flex:1;margin:0;font:400 24px Anton,Oswald,sans-serif;color:#F0C000;letter-spacing:1px">⌨️ ALLE TOETSEN</h3><button type="button" id="h3dToetsenDicht" style="width:auto;padding:4px 12px">✕ Sluiten (T)</button></div>
   <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:0 28px">
-  <div>${kop("🚗 RIJDEN")}${rij("Pijltjes / WASD", "gas, remmen/achteruit, sturen")}${rij("Spatie", "handrem (driften)")}${rij("Shift", "nitro 🔥 (koop je in de werkplaats)")}${rij("H", "toeteren")}${rij("G of 💨", "wegblazer: blaas iedereen bij je weg (elke 8 s)")}${rij("E", "opladen / tanken (rekenvraag)")}${rij("U of 🚶", "<b>uitstappen</b>")}
+  <div>${kop("🚗 RIJDEN")}${rij("Pijltjes / WASD", "gas, remmen/achteruit, sturen")}${rij("Spatie", "handrem (driften)")}${rij("Shift", "nitro 🔥 (koop je in de werkplaats)")}${rij("H", "toeteren")}${rij("G of 💨", "wegblazer: blaas iedereen bij je weg (elke 8 s)")}${rij("Ctrl of Z", "🏍️ wheelie op de motor (vasthouden, met de pijltjes)")}${rij("E", "opladen / tanken (rekenvraag)")}${rij("U of 🚶", "<b>uitstappen</b>")}
   ${kop("🗺️ KAART EN OPDRACHTEN")}${rij("O of 🎯", "waar is mijn opdracht? (GPS)")}${rij("K", "grote kaart met alle plekken")}${rij("P", "navigatiepijl aan/uit")}${rij("Tab", "bord / missie wisselen")}${rij("Enter", "HIER IS HET (als je er bent)")}</div>
   <div>${kop("🚶 TE VOET")}${rij("U of 🚗", "instappen, of een auto naast je jatten")}${rij("Pijltjes", "lopen")}${rij("Shift", "rennen")}${rij("Spatie", "springen")}${rij("X", "💦 waterpistool")}${rij("V", "🩴 slipper")}${rij("L", "liggen op het strand")}${rij("J", "🚗 je auto hierheen roepen")}${rij("B", "borg betalen (in de cel)")}
   ${kop("⚙️ OVERIG")}${rij("C", "andere camera")}${rij("R", "radio aan/uit")}${rij("M", "geluid aan/uit")}${rij("F", "volledig scherm")}${rij("Q", "mooi / snel beeld")}${rij("T", "dit overzicht")}</div></div>
@@ -2020,7 +2021,25 @@ function updateBlazen(dt) {
   const k = H("h3dBlaas"); if (k) k.style.opacity = blaasWacht > 0 ? 0.45 : 1;
 }
 H("h3dBlaas").onclick = () => blaas();
+
+/* ---------- 🏍️ WHEELIE op de motor: Ctrl (of Z) ingedrukt houden ---------- */
+let wheelieHoek = 0, wheelieAfstand = 0, wheelieToast = 0, wheelieBonusWacht = 0;
+function updateWheelie(dt) {
+  wheelieToast -= dt; wheelieBonusWacht -= dt;
+  const motor = speler.type === "motor", doel = keys.wheelie && !teVoet && motor && speler.v > 3 ? 0.62 + Math.sin(tijd * 7) * 0.04 : 0;
+  if (keys.wheelie && !teVoet && !motor && wheelieToast <= 0) { toast("🏍️ Wheelies kan alleen op de motor (koop hem bij 🔧 Spuit & Wis).", 2200); wheelieToast = 5; }
+  wheelieHoek += (doel - wheelieHoek) * Math.min(1, dt * (doel ? 3 : 6));
+  if (wheelieHoek > 0.03 && speler.mesh && !teVoet) { speler.mesh.rotation.x = -wheelieHoek; speler.mesh.position.y += Math.sin(wheelieHoek) * 0.82; }
+  if (doel) wheelieAfstand += speler.v * dt;
+  else if (wheelieAfstand > 0) {
+    if (wheelieAfstand > 15) { const m = Math.round(wheelieAfstand); let extra = ""; if (m >= 60 && wheelieBonusWacht <= 0 && window.Spel) { wheelieBonusWacht = 30; Spel.munt(3); extra = " · +3 🪙"; } banner("WHEELIE! 🏍️", m + " meter" + extra, "#ff7a00", 1500); Geluid.pling(); }
+    wheelieAfstand = 0;
+  }
+  const k = H("h3dWheelie"); if (k) k.style.display = motor && !teVoet ? "" : "none";
+}
+(() => { const k = H("h3dWheelie"); if (!k) return; k.addEventListener("pointerdown", e => { e.preventDefault(); keys.wheelie = true; }); ["pointerup", "pointerleave", "pointercancel"].forEach(t => k.addEventListener(t, () => { keys.wheelie = false; })); })();
 function updatePlekken(dt) {
+  updateWheelie(dt);
   updateBlazen(dt);
   updateUitgaan();
   updateVoetRoute(dt);
@@ -3007,6 +3026,7 @@ function inSpel() { const s = document.getElementById("schermSpel"); return s &&
 addEventListener("keydown", e => {
   if (typt() || !inSpel() || document.querySelector(".modal-bg.open")) return;
   Geluid.init();
+  if (e.key === "Control" || e.key === "z" || e.key === "Z") { keys.wheelie = true; return; }
   if (TOETS[e.key]) { e.preventDefault(); keys[TOETS[e.key]] = true; return; }
   if (e.key === "Tab") { e.preventDefault(); wisselBord(); return; }
   if (e.key === "p" || e.key === "P") { wisselPijl(); return; }
@@ -3023,7 +3043,7 @@ addEventListener("keydown", e => {
   if (k === "k") { keys = {}; openStadkaart(); return; }
   if (k === "c") wisselCamera(); else if (k === "h") toeter(); else if (k === "m") wisselGeluid(); else if (k === "r") wisselRadio(); else if (k === "f") volledig(); else if (k === "q") zetKwaliteit(!HOOG);
 });
-addEventListener("keyup", e => { if (TOETS[e.key]) keys[TOETS[e.key]] = false; if (e.key === "Shift") keys.rennen = false; if (e.key === "x" || e.key === "X") keys.spuit = false; });
+addEventListener("keyup", e => { if (e.key === "Control" || e.key === "z" || e.key === "Z") keys.wheelie = false; if (TOETS[e.key]) keys[TOETS[e.key]] = false; if (e.key === "Shift") keys.rennen = false; if (e.key === "x" || e.key === "X") keys.spuit = false; });
 addEventListener("blur", () => { keys = {}; });
 window.setKey = (k, aan) => { Geluid.init(); if (KNOP[k]) keys[KNOP[k]] = aan; };
 function toeter() { Geluid.init(); Geluid.toeter(1, speler.toeter); Samen.zend({ t: "e", e: "toeter", s: speler.toeter }); }
