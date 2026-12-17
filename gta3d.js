@@ -35,7 +35,7 @@ let THREE_OK = false, renderer, scene, camera, hemi, zon, water, koplamp, lucht,
 let grondKaart;
 const OBST = [];
 const speler = { x: 0, z: 0, y: 0, h: 0, v: 0, vx: 0, vz: 0, mesh: null, wielen: [], stuur: 0, rem: 0, verf: null, extra: null };
-let keys = {}, camModus = 0, pauze = false, laatste = 0, tijd = 0;
+let keys = {}, camModus = 0, pauze = false, laatste = 0, tijd = 0, pauzeVorige = null;
 let route = [], autopiloot = false, routeDoel = null, routeTijd = 0;
 const REGELS = Object.assign({ assen: false, straf: false, aanrijden: false, autoMarker: false }, (window.APP_CONFIG && window.APP_CONFIG.REGELS) || {});
 const verkeer = [], mensen = [], politie = [], patrouilles = [], muntjes = [], sporen = [], vonken = [];
@@ -114,7 +114,7 @@ canvas#stadCanvas{filter:saturate(1.18) contrast(1.07)}
 .h3d-missie b{color:#F0C000;font-weight:600;display:block}
 .h3d-toast{left:10px;top:clamp(54px,9vw,70px);max-width:58%;background:rgba(0,0,0,.72);padding:8px 12px;border-radius:3px;font-family:'Oswald',sans-serif;font-weight:500;font-size:clamp(11px,1.7vw,14px);text-shadow:none;opacity:0;transition:opacity .3s;line-height:1.35}
 .h3d-toast.aan{opacity:1}
-.h3d-pauze{left:50%;top:50%;transform:translate(-50%,-50%);background:rgba(0,0,0,.78);padding:12px 18px;border-radius:3px;font-family:'Oswald',sans-serif;text-shadow:none;display:none;text-align:center;letter-spacing:.5px}
+.h3d-pauze{pointer-events:auto;cursor:pointer;left:50%;top:50%;transform:translate(-50%,-50%);background:rgba(0,0,0,.78);padding:12px 18px;border-radius:3px;font-family:'Oswald',sans-serif;text-shadow:none;display:none;text-align:center;letter-spacing:.5px}
 .h3d-pauze b{font-family:'Anton',sans-serif;font-size:1.4em;letter-spacing:2px;font-weight:400}
 .h3d-knoppen{position:absolute;bottom:10px;left:50%;transform:translateX(-50%);max-width:46%;display:flex;flex-wrap:wrap;justify-content:center;gap:5px;pointer-events:auto;line-height:1}
 .h3d-knoppen button{width:32px;height:32px;border-radius:4px;background:rgba(0,0,0,.6);color:#fff;font-size:15px;border:1px solid rgba(255,255,255,.25);padding:0}
@@ -3423,8 +3423,12 @@ function lus(nu) {
   if (!inSpel()) { lusLoopt = false; Geluid.update(0, 0, 0, 0, false); return; }
   requestAnimationFrame(lus);
   const dt = Math.min(0.05, (nu - laatste) / 1000 || 0.016); laatste = nu;
-  pauze = typt() || !!document.querySelector(".modal-bg.open") || document.hidden;
+  const openModalEl = document.querySelector(".modal-bg.open");
+  pauze = typt() || !!openModalEl || document.hidden;
   H("h3dPauze").style.display = pauze ? "block" : "none";
+  // een vraag (pop-up) is buiten volledig scherm niet te zien: dan gaan we eruit, zodat je de som meteen ziet
+  if (openModalEl && document.fullscreenElement) { document.exitFullscreen().catch(() => {}); }
+  if (pauze !== pauzeVorige) { pauzeVorige = pauze; H("h3dPauze").innerHTML = openModalEl ? "<b>PAUZE</b><br>Je bent aan het rekenen. Klik hier om naar de vraag te gaan." : "<b>PAUZE</b><br>Klik op de stad om verder te rijden."; }
   let gas = 0, sirene = 0;
   if (!pauze) {
     tijd += dt; garageCooldown -= dt;
@@ -3552,3 +3556,11 @@ window.Stad = {
   get info() { return { nav: (navInstructie() || {}).tekst || "", routePunten: route.map(p => [Math.round(p.x), Math.round(p.z)]), h: speler.h, checkpoint: cp ? { x: cp.x, z: cp.z } : null, politie: politie.length, verkeer: verkeer.length, mensen: mensen.length, x: speler.x, z: speler.z, v: speler.v, wanted, route: route.length, auto: autopiloot, hoog: HOOG, samen: Samen.aan, klasgenoten: [...Samen.peers.values()].filter(p => p.status === "open").map(p => p.info.n), status: Samen.status, calls: renderer ? renderer.info.render.calls : 0 }; }
 };
 })();
+
+/* PAUZE-blok aanklikken: naar de open vraag (of verder rijden) */
+(() => { const e = document.getElementById("h3dPauze"); if (!e) return; e.addEventListener("click", () => {
+  const m = document.querySelector(".modal-bg.open");
+  if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+  if (m) { const inv = m.querySelector("input:not([type=hidden]),textarea,button"); m.scrollIntoView && m.scrollIntoView({ block: "center" }); if (inv) inv.focus(); }
+  else if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+}); })();
