@@ -2058,7 +2058,53 @@ function updateWheelie(dt) {
   const k = H("h3dWheelie"); if (k) k.style.display = motor && !teVoet ? "" : "none";
 }
 (() => { const k = H("h3dWheelie"); if (!k) return; k.addEventListener("pointerdown", e => { e.preventDefault(); keys.wheelie = true; }); ["pointerup", "pointerleave", "pointercancel"].forEach(t => k.addEventListener(t, () => { keys.wheelie = false; })); })();
+
+/* ---------- 🏐 STRANDVOLLEYBAL: hooghouden (loop of spring onder de bal) ---------- */
+const VB = { x: -297, z: -18 };
+let vbal = null, vbStreak = 0, vbBest = 0, vbWacht = 0, vbBord = null;
+function maakVolleybal() {
+  const wit = kleurMat(0xffffff, 0.5), paal = kleurMat(0x8a5a2b, 0.7);
+  [-4.8, 4.8].forEach(dx => scene.add(mesh(new THREE.CylinderGeometry(0.08, 0.08, 2.7, 8), paal, VB.x + dx, 1.35, VB.z)));
+  const net = new THREE.Mesh(new THREE.PlaneGeometry(9.6, 0.9, 24, 3), new THREE.MeshBasicMaterial({ color: 0xffffff, wireframe: true, transparent: true, opacity: 0.7 })); net.position.set(VB.x, 2.15, VB.z); scene.add(net);
+  scene.add(mesh(new THREE.BoxGeometry(9.6, 0.08, 0.04), wit, VB.x, 2.6, VB.z));
+  [[0, -4.5, 9, 0.08], [0, 4.5, 9, 0.08], [-4.5, 0, 0.08, 9], [4.5, 0, 0.08, 9]].forEach(([dx, dz, w, d]) => scene.add(mesh(new THREE.BoxGeometry(w, 0.02, d), kleurMat(0x2b6cff, 0.6), VB.x + dx, 0.02, VB.z + dz)));
+  const c = document.createElement("canvas"); c.width = 128; c.height = 64; const g = c.getContext("2d");
+  ["#F0C000", "#2b6cff", "#fff"].forEach((k, i) => { g.fillStyle = k; g.fillRect(i * 43, 0, 43, 64); });
+  const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding;
+  const m = new THREE.Mesh(new THREE.SphereGeometry(0.33, 20, 14), std({ map: t, roughness: 0.5 })); m.castShadow = true; scene.add(m);
+  vbal = { m, x: VB.x + 2, z: VB.z + 2, y: 3, vx: 0, vz: 0, vy: 0, wacht: 0 };
+  vbBord = bord("🏐 Hooghouden: 0 · record 0", "#000", "#F5C542", 8, 1.5); vbBord.position.set(VB.x, 4.4, VB.z); scene.add(vbBord);
+}
+function updateVolleybal(dt) {
+  const b = vbal; if (!b) return; vbWacht -= dt; b.wacht -= dt;
+  if (Math.hypot(b.x - VB.x, b.z - VB.z) > 14) { b.x = VB.x + 2; b.z = VB.z + 2; b.y = 4; b.vx = b.vz = b.vy = 0; }
+  if (teVoet && persoon && b.wacht <= 0) {
+    const p = persoon, dx = b.x - p.x, dz = b.z - p.z, d = Math.hypot(dx, dz), py = p.y || 0;
+    if (d < 1.0 && b.y > py + 1.0 && b.y < py + 2.9 && b.vy < 1) {
+      const fx = Math.sin(p.h), fz = Math.cos(p.h);
+      b.vy = py > 0.4 ? 9 : 7.5; b.vx = fx * 1.6 + (Math.random() - 0.5) * 1.2; b.vz = fz * 1.6 + (Math.random() - 0.5) * 1.2; b.wacht = 0.35;
+      vbStreak++; Geluid.toon(520 + Math.min(vbStreak, 12) * 40, 0.08, "triangle", 0.12);
+      if (vbStreak % 5 === 0) banner(vbStreak + "× HOOGGEHOUDEN! 🏐", "", "#F5C542", 900);
+      zetSpriteTekst(vbBord, `🏐 Hooghouden: ${vbStreak} · record ${Math.max(vbBest, vbStreak)}`, "#000", "#F5C542");
+    }
+  }
+  b.vy -= 9.5 * dt; b.x += b.vx * dt; b.z += b.vz * dt; b.y += b.vy * dt;
+  // net
+  const oudZ = b.z - b.vz * dt;
+  if ((oudZ - VB.z) * (b.z - VB.z) < 0 && Math.abs(b.x - VB.x) < 4.8 && b.y < 2.65 && b.y > 1.6) { b.z = oudZ; b.vz = -b.vz * 0.4; }
+  if (b.y < 0.33) {
+    b.y = 0.33; b.vy = Math.abs(b.vy) > 2 ? -b.vy * 0.35 : 0; b.vx *= 0.6; b.vz *= 0.6;
+    if (vbStreak > 0) {
+      let extra = ""; if (vbStreak >= 6 && vbWacht <= 0 && window.Spel) { const n = Math.min(6, Math.floor(vbStreak / 3)); Spel.munt(n); vbWacht = 60; extra = " · +" + n + " 🪙"; }
+      if (vbStreak >= 3) banner("🏐 " + vbStreak + "× hooggehouden", (vbStreak > vbBest ? "Nieuw record!" : "") + extra, "#F5C542", 1500);
+      vbBest = Math.max(vbBest, vbStreak); vbStreak = 0; zetSpriteTekst(vbBord, `🏐 Hooghouden: 0 · record ${vbBest}`, "#000", "#F5C542");
+    }
+  }
+  b.vx *= Math.exp(-0.3 * dt); b.vz *= Math.exp(-0.3 * dt);
+  b.m.position.set(b.x, b.y, b.z); b.m.rotation.x += b.vz * dt * 2; b.m.rotation.z -= b.vx * dt * 2;
+}
 function updatePlekken(dt) {
+  updateVolleybal(dt);
   updateWheelie(dt);
   updateBlazen(dt);
   updateUitgaan();
@@ -2067,7 +2113,7 @@ function updatePlekken(dt) {
   zoneWacht -= dt; roepWacht -= dt; updateGestolen(dt); updateCel(dt);
   updateStadion(dt); updateTankstation(dt); updateStrand(dt); updateApenjungle(dt);
 }
-function maakPlekken() { maakUitgaan(); maakHuis(); maakCel(); maakStadion(); maakTankstation(); maakSupermarkt(); maakStrand(); maakApenjungle(); }
+function maakPlekken() { maakVolleybal(); maakUitgaan(); maakHuis(); maakCel(); maakStadion(); maakTankstation(); maakSupermarkt(); maakStrand(); maakApenjungle(); }
 /* knoppen voor tablets: springen, waterpistool, slipper, liggen */
 const voetKnoppen = (() => {
   const e = document.createElement("div"); e.id = "h3dVoet";
@@ -2170,7 +2216,8 @@ const UITGAAN = [
   { id: "disco", naam: "🪩 DISCO", kleur: 0xff2bd6, bx: -175, bz: 35, muur: 0x15101f },
   { id: "bios", naam: "🎬 BIOS", kleur: 0xd0201b, bx: 175, bz: -105, muur: 0x2a1c1c },
   { id: "bowling", naam: "🎳 BOWLING", kleur: 0x2bf0ff, bx: -35, bz: -105, muur: 0x1b2433 },
-  { id: "karaoke", naam: "🎤 KARAOKE", kleur: 0x7b2ff7, bx: 105, bz: -175, muur: 0x1d1530 }
+  { id: "karaoke", naam: "🎤 KARAOKE", kleur: 0x7b2ff7, bx: 105, bz: -175, muur: 0x1d1530 },
+  { id: "sport", naam: "🏋️ SPORTSCHOOL", kleur: 0x39ff6a, bx: -105, bz: 105, muur: 0x1c2a22 }
 ];
 UITGAAN.forEach(u => { NIEUWE_BLOKKEN.push(u); DEUREN.push({ id: u.id, naam: u.naam, kleur: u.kleur, x: u.bx, z: u.bz + 7.4, h: 0 }); });
 const discoBundels = [];
@@ -2198,6 +2245,12 @@ function maakUitgaan() {
       kegel.add(mesh(new THREE.CylinderGeometry(0.7, 1.3, 4, 18), wit, 0, 2, 0), mesh(new THREE.SphereGeometry(1.35, 18, 12), wit, 0, 4.3, 0), mesh(new THREE.CylinderGeometry(0.75, 0.75, 0.5, 18), rood, 0, 5.6, 0), mesh(new THREE.SphereGeometry(0.85, 16, 10), wit, 0, 6.6, 0));
       kegel.position.set(x - 10, y0 + 10, z - 4); scene.add(kegel); discoBundels.kegel = kegel;
     }
+    if (u.id === "sport") {
+      const ijzer = kleurMat(0x333333, 0.3, { metalness: 0.8 }), dh = new THREE.Group();
+      const stang = mesh(new THREE.CylinderGeometry(0.25, 0.25, 9, 12), kleurMat(0xcccccc, 0.2, { metalness: 1 }), 0, 0, 0); stang.rotation.z = Math.PI / 2; dh.add(stang);
+      [-3.6, -2.8, 2.8, 3.6].forEach(dx => { const sch = mesh(new THREE.CylinderGeometry(1.5, 1.5, 0.6, 24), ijzer, dx, 0, 0); sch.rotation.z = Math.PI / 2; dh.add(sch); });
+      dh.position.set(x, y0 + 12, z - 4); scene.add(dh); discoBundels.halter = dh;
+    }
     if (u.id === "karaoke") {
       const mic = new THREE.Group(), zw = kleurMat(0x222222, 0.4, { metalness: 0.6 });
       mic.add(mesh(new THREE.CylinderGeometry(0.45, 0.25, 4, 14), zw, 0, 2, 0), mesh(new THREE.SphereGeometry(1, 18, 12), kleurMat(0xcfcfcf, 0.3, { metalness: 0.9 }), 0, 4.6, 0));
@@ -2214,6 +2267,7 @@ function updateUitgaan() {
   if (discoBundels.bol) discoBundels.bol.rotation.y = tijd;
   if (discoBundels.kegel) discoBundels.kegel.rotation.y = tijd * 0.8;
   if (discoBundels.mic) discoBundels.mic.rotation.y = Math.sin(tijd) * 0.5;
+  if (discoBundels.halter) discoBundels.halter.position.y = STOEP + 12 + Math.abs(Math.sin(tijd * 1.5)) * 1.2;
 }
 /* =============================================================
    MAKKELIJK RIJDEN (standaard aan): rustiger optrekken, lagere topsnelheid,

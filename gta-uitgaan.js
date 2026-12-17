@@ -10,7 +10,8 @@
     disco: { titel: "🪩 Disco", kleur: "#ff2bd6", achter: "linear-gradient(135deg,#3b0a3a,#12102a)", tekst: "Dans op Disco FM en speel de dansbattle!" },
     bios: { titel: "🎬 Bioscoop", kleur: "#d0201b", achter: "linear-gradient(135deg,#3a0f0f,#1b1b2e)", tekst: "Kies een film, pak popcorn en geniet." },
     bowling: { titel: "🎳 Bowling", kleur: "#2bf0ff", achter: "linear-gradient(135deg,#0f2a3a,#1b1b2e)", tekst: "Gooi zo veel mogelijk kegels om in 5 beurten." },
-    karaoke: { titel: "🎤 Karaoke", kleur: "#7b2ff7", achter: "linear-gradient(135deg,#25103f,#1b1b2e)", tekst: "Zing mee en druk op de maat!" }
+    karaoke: { titel: "🎤 Karaoke", kleur: "#7b2ff7", achter: "linear-gradient(135deg,#25103f,#1b1b2e)", tekst: "Zing mee en druk op de maat!" },
+    sport: { titel: "🏋️ Sportschool", kleur: "#39ff6a", achter: "linear-gradient(135deg,#0f3a1b,#1b1b2e)", tekst: "Loopband, gewichtheffen en boksen. Wie is de sterkste van de klas?" }
   };
   const css = document.createElement("style");
   css.textContent = `
@@ -300,7 +301,94 @@
   }
 
   /* ---------------- binnenkomen (entree = rekenvraag) ---------------- */
-  const SPEL = { disco, bios, bowling, karaoke };
+  /* ---------------- 🏋️ SPORTSCHOOL ---------------- */
+  function sport() {
+    muziek("disco");
+    zet(kop(`<div class="uit-body"><div class="film-keuze">
+      <button class="btn-cyaan" id="spLoop"><b>🏃 Loopband</b><br><span class="klein">10 seconden: druk zo snel mogelijk om en om ⬅️ ➡️. Hoe hard liep je?</span></button>
+      <button class="btn-cyaan" id="spHef"><b>🏋️ Gewichtheffen</b><br><span class="klein">Ram op spatie (of de knop) tot de halter boven is. Elke keer zwaarder!</span></button>
+      <button class="btn-cyaan" id="spBoks"><b>🥊 Boksbal</b><br><span class="klein">15 seconden: klik zo snel mogelijk op de rode stip.</span></button></div>
+      <p class="klein">💪 Goede prestaties = munten (1× per 2 minuten).</p></div>`));
+    $("spLoop").onclick = loopband; $("spHef").onclick = heffen; $("spBoks").onclick = boksen;
+  }
+  function body(html) { $("uitInhoud").querySelector(".uit-body").innerHTML = html; }
+  function klaarScherm(icoon, titel, tekst, n, waarvoor, opnieuw) {
+    body(`<div style="text-align:center;padding:20px"><div style="font-size:56px">${icoon}</div><h3>${titel}</h3><p>${tekst}${beloon(n, waarvoor)}</p><div class="uit-knoppen" style="justify-content:center"><button class="btn-primary" id="spOpnieuw">🔁 Nog een keer</button><button class="btn-sec" id="spTerug">↩️ Ander toestel</button></div></div>`);
+    $("spOpnieuw").onclick = opnieuw; $("spTerug").onclick = sport;
+  }
+  function loopband() {
+    body(`<canvas class="uit-canvas" id="spCv" width="640" height="300"></canvas><div class="ritme-knoppen"><button class="btn-sec" data-k="0">⬅️</button><button class="btn-sec" data-k="1">➡️</button></div><p class="klein" style="text-align:center">Om en om ⬅️ ➡️ drukken!</p>`);
+    const g = $("spCv").getContext("2d"); let laatste = -1, meter = 0, snel = 0, t0 = 0, klaar = false, raf = 0;
+    const stap = k => { if (klaar) return; if (!t0) t0 = performance.now(); if (k !== laatste) { laatste = k; meter += 0.9; snel = Math.min(12, snel + 1.6); piep(300 + k * 80, 0.04, "square", 0.06); } };
+    const toets = e => { if (e.key === "ArrowLeft" || e.key === "ArrowRight") { e.preventDefault(); e.stopPropagation(); stap(e.key === "ArrowLeft" ? 0 : 1); } };
+    addEventListener("keydown", toets, true);
+    $("uitInhoud").querySelectorAll("[data-k]").forEach(b => b.onpointerdown = e => { e.preventDefault(); stap(+b.dataset.k); });
+    let vorige = performance.now(), pos = 0;
+    function frame(nu) {
+      const dt = Math.min(0.05, (nu - vorige) / 1000); vorige = nu; snel *= Math.exp(-2.2 * dt); pos += snel * dt * 60;
+      const t = t0 ? (nu - t0) / 1000 : 0, rest = Math.max(0, 10 - t);
+      g.fillStyle = "#101418"; g.fillRect(0, 0, 640, 300);
+      g.fillStyle = "#2a2f36"; g.fillRect(80, 220, 480, 30); g.fillStyle = "#555"; for (let x = -(pos % 40); x < 480; x += 40) g.fillRect(80 + x, 222, 4, 26);
+      g.font = "110px 'Segoe UI Emoji','Apple Color Emoji',sans-serif"; g.textAlign = "center"; g.textBaseline = "bottom"; g.save(); g.translate(320, 228 - Math.abs(Math.sin(pos / 20)) * 10); g.scale(-1, 1); g.fillText("🏃", 0, 0); g.restore();
+      g.fillStyle = "#39ff6a"; g.font = "700 26px Oswald, sans-serif"; g.textBaseline = "top"; g.textAlign = "left"; g.fillText(`${meter.toFixed(1).replace(".", ",")} m`, 20, 16);
+      g.textAlign = "right"; g.fillStyle = "#F0C000"; g.fillText(t0 ? `⏱️ ${rest.toFixed(1).replace(".", ",")} s` : "Druk om te starten!", 620, 16);
+      g.fillStyle = "#fff"; g.textAlign = "center"; g.font = "600 18px system-ui"; g.fillText(`snelheid: ${(snel * 3.6).toFixed(0)} km/u`, 320, 60);
+      if (t0 && rest <= 0 && !klaar) { klaar = true; einde(); return; }
+      raf = requestAnimationFrame(frame);
+    }
+    function einde() {
+      removeEventListener("keydown", toets, true);
+      const ms = meter / 10, kmu = ms * 3.6;
+      klaarScherm("🏃‍♂️💨", `${meter.toFixed(1).replace(".", ",")} meter!`, `In 10 seconden liep je ${meter.toFixed(1).replace(".", ",")} m.<br>Dat is ${ms.toFixed(2).replace(".", ",")} m per seconde = <b>${kmu.toFixed(1).replace(".", ",")} km/u</b> (× 3,6).<br>Usain Bolt haalt ongeveer 37 km/u!`, Math.min(8, Math.floor(meter / 8)), "de loopband", loopband);
+    }
+    raf = requestAnimationFrame(frame);
+    stop.push(() => { cancelAnimationFrame(raf); removeEventListener("keydown", toets, true); });
+  }
+  function heffen() {
+    const GEWICHTEN = [20, 40, 60, 80, 100, 120, 150];
+    let niveau = 0, kracht = 0, t0 = performance.now(), raf = 0, vorige = performance.now(), klaar = false;
+    body(`<canvas class="uit-canvas" id="spCv" width="640" height="320"></canvas><div class="ritme-knoppen"><button class="btn-sec" id="spRam" style="width:200px">💪 DUWEN (spatie)</button></div>`);
+    const g = $("spCv").getContext("2d");
+    const ram = () => { if (klaar) return; kracht = Math.min(1, kracht + 0.075); piep(200 + kracht * 300, 0.03, "square", 0.05); };
+    const toets = e => { if (e.key === " ") { e.preventDefault(); e.stopPropagation(); ram(); } };
+    addEventListener("keydown", toets, true); $("spRam").onpointerdown = e => { e.preventDefault(); ram(); };
+    function frame(nu) {
+      const dt = Math.min(0.05, (nu - vorige) / 1000); vorige = nu; const kg = GEWICHTEN[niveau];
+      kracht = Math.max(0, kracht - dt * (0.18 + kg / 260)); const t = (nu - t0) / 1000, rest = Math.max(0, 8 - t);
+      g.fillStyle = "#101418"; g.fillRect(0, 0, 640, 320);
+      const y = 250 - kracht * 170;
+      g.font = "90px 'Segoe UI Emoji','Apple Color Emoji',sans-serif"; g.textAlign = "center"; g.textBaseline = "bottom"; g.fillText("🏋️", 320, 300);
+      g.fillStyle = "#ccc"; g.fillRect(180, y, 280, 10); g.fillStyle = "#333"; [[170, 40], [450, 40]].forEach(([x, w]) => g.fillRect(x, y - 30, 20, 70));
+      g.fillStyle = "#39ff6a"; g.fillRect(40, 60 + 190 * (1 - kracht), 30, 190 * kracht); g.strokeStyle = "#fff"; g.strokeRect(40, 60, 30, 190); g.fillStyle = "#F0C000"; g.fillRect(36, 56, 38, 4);
+      g.fillStyle = "#fff"; g.font = "700 26px Oswald, sans-serif"; g.textBaseline = "top"; g.fillText(`${kg} kg`, 320, 14); g.textAlign = "right"; g.fillStyle = "#F0C000"; g.fillText(`⏱️ ${rest.toFixed(1).replace(".", ",")} s`, 620, 14);
+      if (kracht >= 0.96) { toast(`💪 ${kg} kg omhoog!`); niveau++; kracht = 0; t0 = nu; piep(784, 0.2, "square", 0.12); if (niveau >= GEWICHTEN.length) { klaar = true; einde(GEWICHTEN[GEWICHTEN.length - 1]); return; } }
+      if (rest <= 0) { klaar = true; einde(niveau ? GEWICHTEN[niveau - 1] : 0); return; }
+      raf = requestAnimationFrame(frame);
+    }
+    function einde(kg) { removeEventListener("keydown", toets, true); klaarScherm("🏋️‍♀️", kg ? `${kg} kg getild!` : "Te zwaar…", kg ? `Je zwaarste gewicht: <b>${kg} kg</b>. Dat is ${(kg * 1000).toLocaleString("nl-NL")} gram!` : "Probeer nog eens: ram zo snel je kunt op spatie.", Math.floor(kg / 20), "gewichtheffen", heffen); }
+    raf = requestAnimationFrame(frame);
+    stop.push(() => { cancelAnimationFrame(raf); removeEventListener("keydown", toets, true); });
+  }
+  function boksen() {
+    body(`<canvas class="uit-canvas" id="spCv" width="640" height="360" style="cursor:crosshair"></canvas><p class="klein" style="text-align:center">Klik (of tik) op de rode stip!</p>`);
+    const cv = $("spCv"), g = cv.getContext("2d"); let doel = null, raak = 0, tijden = [], t0 = performance.now(), sinds = performance.now(), raf = 0, klaar = false, schud = 0;
+    const nieuw = () => { doel = { x: 230 + Math.random() * 180, y: 80 + Math.random() * 200 }; sinds = performance.now(); };
+    nieuw();
+    cv.onpointerdown = e => { if (klaar) return; const r = cv.getBoundingClientRect(), x = (e.clientX - r.left) * 640 / r.width, y = (e.clientY - r.top) * 360 / r.height; if (Math.hypot(x - doel.x, y - doel.y) < 34) { raak++; tijden.push(performance.now() - sinds); schud = 0.2; piep(120, 0.12, "sawtooth", 0.15); nieuw(); } };
+    let vorige = performance.now();
+    function frame(nu) {
+      const dt = Math.min(0.05, (nu - vorige) / 1000); vorige = nu; schud -= dt; const rest = Math.max(0, 15 - (nu - t0) / 1000);
+      g.fillStyle = "#101418"; g.fillRect(0, 0, 640, 360); g.save(); if (schud > 0) g.translate(Math.sin(nu / 15) * 6, 0);
+      g.fillStyle = "#333"; g.fillRect(316, 0, 8, 50); g.fillStyle = "#8a1f1f"; g.beginPath(); g.roundRect ? g.roundRect(220, 50, 200, 280, 40) : g.rect(220, 50, 200, 280); g.fill();
+      g.fillStyle = "#ff3b30"; g.beginPath(); g.arc(doel.x, doel.y, 30, 0, 7); g.fill(); g.strokeStyle = "#fff"; g.lineWidth = 4; g.stroke(); g.restore();
+      g.fillStyle = "#fff"; g.font = "700 26px Oswald, sans-serif"; g.textAlign = "left"; g.textBaseline = "top"; g.fillText(`🥊 ${raak}`, 20, 16); g.textAlign = "right"; g.fillStyle = "#F0C000"; g.fillText(`⏱️ ${rest.toFixed(1).replace(".", ",")} s`, 620, 16);
+      if (rest <= 0) { klaar = true; const gem = tijden.length ? Math.round(tijden.reduce((a, b) => a + b, 0) / tijden.length) : 0; klaarScherm("🥊", `${raak} stoten!`, `Gemiddelde reactietijd: <b>${gem} ms</b> (= ${(gem / 1000).toFixed(2).replace(".", ",")} s).`, Math.min(8, Math.floor(raak / 4)), "boksen", boksen); return; }
+      raf = requestAnimationFrame(frame);
+    }
+    raf = requestAnimationFrame(frame); stop.push(() => cancelAnimationFrame(raf));
+  }
+
+  const SPEL = { disco, bios, bowling, karaoke, sport };
   window.openUitgaan = function (id) {
     if (!S || !PLEK[id]) return;
     opruimen(); plek = id; bg.style.setProperty("--uk", PLEK[id].kleur);
