@@ -1374,11 +1374,13 @@ function maakPersoon(ander) {
   const shirt = std({ color: LIN(P.shirtKleur || 0x2f5d8a), roughness: 0.85 }), broek = std({ color: LIN(P.broekKleur || 0x1f3b63), roughness: 0.9 }), huid = std({ color: LIN(P.huid || KLEUR_HUID), roughness: 0.8 });
   const haar = std({ color: LIN(P.haarKleur || 0x3b2414), roughness: 0.7 }), schoen = std({ color: LIN(P.schoenKleur || 0xf2f2f2), roughness: 0.6 }), zwart = std({ color: LIN(0x111111), roughness: 0.3 });
   const g = new THREE.Group();
+  const armMat = P.zwem ? huid : shirt, beenMat = P.zwem ? huid : broek, voetMat = P.zwem ? huid : schoen;
+  if (P.zwem) g.add(mesh(new THREE.CylinderGeometry(0.315, 0.315, 0.3, 12), broek, 0, 0.88, 0));
   const lijf = mesh(new THREE.CylinderGeometry(0.27, 0.31, 0.8, 12), shirt, 0, 1.25, 0); lijf.castShadow = true; g.add(lijf);
   g.add(mesh(new THREE.SphereGeometry(0.21, 14, 10), huid, 0, 1.87, 0));
   const b1 = new THREE.Group(), b2 = new THREE.Group(), a1 = new THREE.Group(), a2 = new THREE.Group();
-  [[b1, -0.11], [b2, 0.11]].forEach(([b, x]) => { b.position.set(x, 0.82, 0); b.add(mesh(new THREE.BoxGeometry(0.16, 0.76, 0.18), broek, 0, -0.38, 0), mesh(new THREE.BoxGeometry(0.18, 0.1, 0.3), schoen, 0, -0.78, 0.05)); });
-  [[a1, -0.37], [a2, 0.37]].forEach(([a, x]) => { a.position.set(x, 1.6, 0); a.add(mesh(new THREE.BoxGeometry(0.11, 0.6, 0.11), shirt, 0, -0.3, 0), mesh(new THREE.SphereGeometry(0.07, 8, 6), huid, 0, -0.62, 0)); });
+  [[b1, -0.11], [b2, 0.11]].forEach(([b, x]) => { b.position.set(x, 0.82, 0); b.add(mesh(new THREE.BoxGeometry(0.16, 0.76, 0.18), beenMat, 0, -0.38, 0), mesh(new THREE.BoxGeometry(0.18, 0.1, 0.3), voetMat, 0, -0.78, 0.05)); });
+  [[a1, -0.37], [a2, 0.37]].forEach(([a, x]) => { a.position.set(x, 1.6, 0); a.add(mesh(new THREE.BoxGeometry(0.11, 0.6, 0.11), armMat, 0, -0.3, 0), mesh(new THREE.SphereGeometry(0.07, 8, 6), huid, 0, -0.62, 0)); });
   g.add(b1, b2, a1, a2);
   // waterpistool in de rechterhand
   const pistool = new THREE.Group(); pistool.add(mesh(new THREE.BoxGeometry(0.08, 0.12, 0.32), std({ color: LIN(0x45EDFF), roughness: 0.4 }), 0, 0, 0.1), mesh(new THREE.SphereGeometry(0.08, 10, 8), std({ color: LIN(0xff7a00), roughness: 0.4 }), 0, 0.1, 0));
@@ -1428,7 +1430,9 @@ function persoonBijwerken() { Samen.zend(mijnInfoVeilig()); if (!persoon) return
 function updateLopen(dt) {
   if (meeMet && updateMee()) return;
   const p = persoon; if (p.y == null) { p.y = grondY(p.x, p.z); p.vy = 0; }
-  const u = p.mesh.userData, diep = zwemDiepte(p.x, p.z), zwemt = diep > 1.1;
+  let diep = zwemDiepte(p.x, p.z); const zwemt = diep > 1.1, pakAan = !!(p.lig || diep > 0.2);
+  if (pakAan !== !!p.zwemPak) { p.zwemPak = pakAan; scene.remove(p.mesh); const P0 = (window.Spel && Spel.staat() && Spel.staat().persoon) || {}; p.mesh = maakPersoon(pakAan ? Object.assign({}, P0, { zwem: true, hoofd: null, jas: null, broekKleur: P0.shirtKleur || 0x2bf0ff }) : P0); scene.add(p.mesh); }
+  const u = p.mesh.userData;
   // liggen op het strand: energie laadt langzaam op
   if (p.lig) {
     if (keys.up || keys.down || keys.left || keys.right || keys.rem) staOp();
@@ -1748,7 +1752,7 @@ function maakSupermarkt() {
 }
 
 /* ---------------- 🏖️ STRAND ---------------- */
-let golfMesh = null;
+let golfMesh = null; const strandGasten = [];
 function maakStrand() {
   const S0 = STRAND, y0 = -0.03, mx = (S0.zee + S0.x1) / 2, mz = (S0.z0 + S0.z1) / 2;
   const zand = mesh(new THREE.BoxGeometry(S0.x1 - S0.zee + 2, 0.06, S0.z1 - S0.z0), MAT.zand, mx - 1, y0, mz); zand.receiveShadow = true; scene.add(zand);
@@ -1769,9 +1773,25 @@ function maakStrand() {
   [-12, -30, -50].forEach(z => boom(-296, z, true));
   const tw = new THREE.Group(); [[-0.8, -0.8], [0.8, -0.8], [-0.8, 0.8], [0.8, 0.8]].forEach(([a, b]) => tw.add(mesh(new THREE.BoxGeometry(0.15, 3, 0.15), kleurMat(0xffffff), a, 1.5, b)));
   tw.add(mesh(new THREE.BoxGeometry(2, 1.4, 2), kleurMat(0xd0201b, 0.5), 0, 3.6, 0)); tw.position.set(-326, 0, mz); scene.add(tw); obstakel(-326, mz, 2, 2);
+  // badgasten: zonnen op hun handdoek, zitten onder een parasol en zwemmen in zee
+  const huiden = [0xf1c7a5, 0xd9a47c, 0xa8714a, 0x7a4b2c, 0xf5d2b8], pak = [0xff2bd6, 0x2bf0ff, 0xF0C000, 0x2fa84f, 0xff7a00, 0x7b2ff7, 0xd0201b];
+  const gast = i => ({ zwem: true, huid: huiden[i % 5], shirtKleur: pak[i % 7], broekKleur: pak[(i + 3) % 7], kapsel: ["kort", "lang", "krullen", "kuif", "lang", "kort"][i % 6], haarKleur: [0x3b2414, 0xe0c068, 0x111111, 0x8a4a1c][i % 4], bril: i % 2 === 0, hoofd: i % 3 === 1 ? "pet" : null, petKleur: pak[(i + 1) % 7] });
+  for (let i = 0; i < 6; i++) {
+    const x = -318 + (i % 2) * 12 + 1.4, z = S0.z0 + 8 + i * 8, m = maakPersoon(gast(i)), u = m.userData;
+    if (i === 2 || i === 5) { m.position.set(x - 1.2, 0.35, z - 1.5); m.rotation.y = -Math.PI / 2; u.b1.rotation.x = u.b2.rotation.x = -1.45; u.a1.rotation.x = -0.4; u.a2.rotation.x = -0.4; scene.add(m); strandGasten.push({ m, soort: "zit", f: i }); scene.add(mesh(new THREE.BoxGeometry(0.7, 0.35, 0.7), kleurMat(0xffffff, 0.6), x - 1.2, 0.17, z - 1.5)); continue; }
+    m.rotation.x = i % 3 === 0 ? Math.PI / 2 : -Math.PI / 2; m.position.set(x, 0.18, z + (i % 3 === 0 ? -0.95 : 0.95)); u.a1.rotation.x = u.a2.rotation.x = -2.9; scene.add(m); strandGasten.push({ m, soort: "lig", f: i });
+  }
+  for (let i = 0; i < 3; i++) { const m = maakPersoon(gast(i + 7)); m.rotation.order = "YXZ"; m.rotation.x = 1.25; scene.add(m); strandGasten.push({ m, soort: "zwem", f: i, z0: S0.z0 + 12 + i * 16 }); }
+  const strandbal = mesh(new THREE.SphereGeometry(0.4, 16, 12), kleurMat(0xffffff, 0.4, { emissive: LIN(0xff2bd6), emissiveIntensity: 0.25 }), -298, 0.4, -30); scene.add(strandbal); strandGasten.push({ m: strandbal, soort: "bal" });
   const b = bord("🏖️ STRAND", "#000", "#F5C542", 10, 2.6); b.position.set(-292, 6, mz); scene.add(b);
 }
 function updateStrand(dt) {
+  strandGasten.forEach(g => {
+    if (g.soort === "zwem") { const t = tijd * 0.25 + g.f * 2; g.m.position.set(-348 - Math.sin(t) * 10, -0.78 + Math.sin(tijd * 2 + g.f) * 0.05, g.z0 + Math.cos(t) * 3); g.m.rotation.y = Math.cos(t) > 0 ? -Math.PI / 2 : Math.PI / 2; const u = g.m.userData, sl = tijd * 4.5 + g.f; u.a1.rotation.x = Math.sin(sl) * 2.6; u.a2.rotation.x = Math.sin(sl + Math.PI) * 2.6; }
+    else if (g.soort === "lig") g.m.userData.a2.rotation.x = -2.9 + Math.max(0, Math.sin(tijd * 0.7 + g.f * 3)) * 0.4;
+    else if (g.soort === "zit") g.m.userData.a2.rotation.x = -0.4 - Math.max(0, Math.sin(tijd * 0.9 + g.f)) * 1.6;
+    else if (g.soort === "bal") { const t = tijd * 1.4; g.m.position.set(-298 + Math.sin(t) * 4, 0.45 + Math.abs(Math.sin(t * 2)) * 2.2, -30); g.m.rotation.z += 0.05; }
+  });
   if (golfMesh) { golfMesh.material.opacity = 0.3 + Math.sin(tijd * 1.6) * 0.2; golfMesh.position.x = STRAND.zee - 1.5 + Math.sin(tijd * 1.6) * 0.8; }
   // auto's kunnen niet zwemmen
   if (!teVoet && opStrand(speler.x, speler.z) && speler.x < STRAND.zee + 3) { speler.x = STRAND.zee + 3; speler.v *= -0.2; speler.vx = speler.vz = 0; if (zoneWacht <= 0) { toast("🚫 Auto's kunnen niet zwemmen! Stap uit (U) en ga zelf de zee in.", 2400); zoneWacht = 4; } }
@@ -1877,7 +1897,7 @@ function liggen() {
   const p = persoon;
   if (p.lig) { staOp(); return; }
   if (!opStrand(p.x, p.z) || zwemDiepte(p.x, p.z) > 0) { toast("😎 Liggen kan op het strand 🏖️ (kijk op de kaart).", 2000); return; }
-  p.lig = true; p.ligT = 0; keys = {};
+  p.lig = true; p.ligT = 0; keys = {}; p.zwemPak = null;
   if (!p.handdoek) { p.handdoek = mesh(new THREE.PlaneGeometry(1, 2.1), kleurMat(0xff2bd6, 0.9), 0, 0, 0); p.handdoek.rotation.x = -Math.PI / 2; scene.add(p.handdoek); }
   p.handdoek.visible = true; p.handdoek.position.set(p.x, 0.02, p.z); p.handdoek.rotation.z = p.h;
   toast("😎 Lekker zonnen… je energie laadt langzaam op. Druk op een pijltje om op te staan.", 3000);
@@ -2561,11 +2581,12 @@ function wisselPijl() {
   zetPijlKnop(); toast(pijlAan ? "🧭 Pijltje boven je auto staat AAN: het wijst naar de volgende winkel." : "🧭 Pijltje boven je auto staat UIT.", 2200);
 }
 function updatePijl() {
-  pijl.rotation.x = 0; pijl.material.color.setHex(0xC27BEA);
+  pijl.rotation.x = 0; pijl.material.color.setHex(0xC27BEA); pijl.scale.setScalar(1);
   if (teVoet && persoon) {
     const dA = Math.hypot(speler.x - persoon.x, speler.z - persoon.z);
     if (!pijlAan && dA < 40 || dA < 4) { pijl.visible = false; return; }
-    pijl.visible = true; pijl.rotation.x = 0.75; pijl.material.color.setHex(0x39ff6a); pijl.position.set(persoon.x, Math.max(0, persoon.y || 0) + 2.9 + Math.sin(tijd * 4) * 0.12, persoon.z);
+    if (persoon.lig || meeMet) { pijl.visible = false; return; }
+    pijl.visible = true; pijl.scale.setScalar(0.5); pijl.rotation.x = 0.75; pijl.material.color.setHex(0x39ff6a); pijl.position.set(persoon.x, Math.max(0, persoon.y || 0) + 2.9 + Math.sin(tijd * 4) * 0.12, persoon.z);
     pijl.rotation.y = Math.atan2(speler.x - persoon.x, speler.z - persoon.z); return;
   }
   const m = huidigeMissie(); if (!m || !pijlAan) { pijl.visible = false; return; }
