@@ -130,3 +130,12 @@ GitHub → **Settings** → **Pages** → *Deploy from a branch* → **main** en
 ## Update: groene looproute naar je auto
 - Te voet tekent de minikaart (en de grote kaart) een groene route van jou naar je auto, die steeds opnieuw wordt berekend terwijl je loopt. De paarse missieroute verschijnt weer zodra je instapt.
 - Op de grote kaart staat het pijltje JIJ bij jezelf en draait het mee; je auto staat er als 🚗 JOUW AUTO.
+
+## Update: uitgaan, meerijden, wegblazer en beter sturen
+- 🪩 Disco (dansbattle), 🎬 Bios (3 eigen korte films + popcorn), 🎳 Bowling en 🎤 Karaoke (eigen liedjes) in gta-uitgaan.js. Entree = een rekenvraag (10 min geldig).
+- ⌨️ Alle toetsen in het spel: T of de ⌨️-knop. Uitstappen kan nu ook tijdens het rijden.
+- 👥 Meerijden: te voet naast de auto van een klasgenoot staan en U drukken.
+- 💨 Wegblazer (G): blaast klasgenoten, politie en voetgangers bij je weg (elke 8 s).
+- Sturen reageert sneller, ook bij lage snelheid; de rijstrookhulp trekt niet meer terug als je een bocht maakt.
+- Verkeer springt bij afslaan niet meer naar een andere rijbaan.
+- Fix (4BB): vlak bij de missieplek liep de stad vast.

@@ -160,6 +160,8 @@ const hudHtml = `
   <button type="button" id="h3dMini" title="Mini-game: extra energie">🎮</button>
   <button type="button" id="h3dWerk" title="Werkplaats: pas je auto aan met je munten">🔧</button>
   <button type="button" id="h3dTank" title="Opladen: maak een vraag (E)">⚡</button>
+  <button type="button" id="h3dBlaas" title="Wegblazer (G): blaas iedereen bij je weg">💨</button>
+  <button type="button" id="h3dToetsKnop" title="Alle toetsen (T)">⌨️</button>
   <button type="button" id="h3dOpdracht" title="Waar is mijn opdracht? (O)">🎯</button>
   <button type="button" id="h3dKaartKnop" title="Grote kaart (K)">🗺️</button>
   <button type="button" id="h3dKlas" title="Wie rijdt er mee? (Tab)">👥</button>
@@ -189,6 +191,7 @@ const Geluid = (() => {
     pi: { naam: "Pi FM — beats", bpm: 118, bas: [55, 55, 65.4, 55, 73.4, 55, 65.4, 49], mel: [392, 440, 523, 587], golf: "square", kick: 1, hat: 1 },
     rock: { naam: "Rock FM", bpm: 140, bas: [82.4, 82.4, 98, 82.4, 110, 98, 82.4, 73.4], mel: [330, 392, 440, 494], golf: "sawtooth", kick: 1.3, hat: 1.4 },
     chill: { naam: "Chill FM", bpm: 84, bas: [65.4, 65.4, 73.4, 82.4, 65.4, 65.4, 98, 87.3], mel: [523, 659, 784, 659], golf: "sine", kick: 0.6, hat: 0.4 },
+    disco: { naam: "Disco FM", bpm: 124, bas: [65.4, 131, 65.4, 131, 73.4, 147, 73.4, 147], mel: [523, 659, 784, 880], golf: "sawtooth", kick: 1.3, hat: 1.5 },
     retro: { naam: "8-bit FM", bpm: 150, bas: [110, 110, 131, 147, 110, 110, 165, 147], mel: [659, 784, 880, 1047], golf: "square", kick: 0.8, hat: 1 }
   };
   try { aan = localStorage.getItem("gta-geluid") !== "uit"; } catch (e) {}
@@ -221,7 +224,7 @@ const Geluid = (() => {
   /* geluid aanzetten bij de eerste klik of toets (browsers starten het geluid pas na een klik) */
   ["pointerdown", "keydown", "touchstart"].forEach(ev => addEventListener(ev, () => { if (ac && ac.state === "suspended") ac.resume().catch(() => {}); }, { passive: true }));
   return {
-    init, get aan() { return aan; }, get radio() { return radioAan; },
+    init, toon, knal, get aan() { return aan; }, get radio() { return radioAan; },
     zet(a) { aan = a; try { localStorage.setItem("gta-geluid", a ? "aan" : "uit"); } catch (e) {} if (master) master.gain.value = a ? 0.6 : 0; },
     radioZet(a) { radioAan = a; if (ac) volgendeTel = ac.currentTime + 0.05; },
     update(snel, gas, sirene, gier, actief) {
@@ -877,6 +880,7 @@ function zetVerkeer(c) {
 }
 /* Een auto die te lang stilstaat (bijvoorbeeld in een file of na een botsing) verdwijnt en rijdt ergens anders verder */
 function verplaatsVerkeer(c) {
+  c.offX = c.offZ = 0;
   for (let n = 0; n < 30; n++) {
     c.asX = rnd() < 0.5; c.lijn = kies(LIJNEN.slice(1, -1)); c.richting = rnd() < 0.5 ? 1 : -1; c.pos = tussen(-260, 260);
     zetVerkeer(c); if (Math.hypot(c.x - speler.x, c.z - speler.z) > 130) break;
@@ -906,9 +910,12 @@ function updateVerkeer(dt) {
       }
     }
     if (Math.abs(c.pos) > 290) { c.pos = klem(c.pos, -290, 290); c.richting = -c.richting; }
-    zetVerkeer(c);
-    c.h += hoekVerschil(c.doelH, c.h) * Math.min(1, dt * 8);
-    c.mesh.position.set(c.x, 0, c.z); c.mesh.rotation.y = c.h;
+    const vx0 = c.x, vz0 = c.z; zetVerkeer(c);
+    // afslaan of keren: niet in één klap naar de andere rijbaan springen, maar er rustig naartoe sturen
+    if (Math.hypot(c.x - vx0, c.z - vz0) > snel * dt + 0.5) { c.offX = (c.offX || 0) + vx0 - c.x; c.offZ = (c.offZ || 0) + vz0 - c.z; }
+    const fo = Math.exp(-dt * 2.6); c.offX = (c.offX || 0) * fo; c.offZ = (c.offZ || 0) * fo;
+    c.h += hoekVerschil(c.doelH, c.h) * Math.min(1, dt * 4);
+    c.mesh.position.set(c.x + c.offX, 0, c.z + c.offZ); c.mesh.rotation.y = c.h;
     c.wielen.forEach(w => w.children[0].rotation.x += snel * dt / 0.4);
   });
 }
@@ -1397,17 +1404,18 @@ function maakPersoon(ander) {
 function uitstappen() {
   if (teVoet) { instappen(); return; }
   if (looping) return;
-  if (Math.abs(speler.v) > 2) { toast("🚶 Rem eerst helemaal af om uit te stappen.", 1800); return; }
   speler.v = speler.vx = speler.vz = 0; autopiloot = false; keys = {};
   persoon = { x: speler.x + Math.cos(speler.h) * -2.2, z: speler.z - Math.sin(speler.h) * -2.2, h: speler.h, mesh: maakPersoon(), stap: 0 };
   botsUit(persoon, 0.45); scene.add(persoon.mesh); teVoet = true;
-  toast("🚶 Je bent uitgestapt! Loop met de pijltjes, Shift = rennen, spatie = springen, X = 💦 waterpistool, V = 🩴 slipper, J = 🚗 auto hierheen roepen. Ga een winkel binnen of stap weer in (U).", 4200);
+  toast("🚶 Je bent uitgestapt! Loop met de pijltjes, Shift = rennen, spatie = springen, X = 💦 waterpistool, V = 🩴 slipper, J = 🚗 auto hierheen roepen. Ga een winkel binnen of stap weer in (U). Alle toetsen: T.", 4200);
   zetLoopKnop();
 }
 function instappen() {
   if (!persoon) return;
   if (cel) { toast("🔒 Je zit in de cel! Wacht even of betaal borg (B).", 2000); return; }
+  if (meeMet) { uitMee(); return; }
   if (Math.hypot(persoon.x - speler.x, persoon.z - speler.z) > 5) {
+    for (const [id, p] of Samen.peers) if (p.auto && !p.lo && Math.hypot(p.rx - persoon.x, p.rz - persoon.z) < 4.5) { stapBijIn(id, p); return; }
     const c = verkeer.find(c => Math.hypot(c.x - persoon.x, c.z - persoon.z) < 4.2);
     if (c) { jatAuto(c); return; }
     toast("🚗 Je auto is te ver weg. Druk op J (of de 🚗-knop) om hem te roepen, volg de pijl, of jat een auto die naast je staat!", 2600); return;
@@ -1417,6 +1425,7 @@ function instappen() {
 function zetLoopKnop() { const k = H("h3dLopen"); if (k) { k.textContent = teVoet ? "🚗" : "🚶"; k.title = teVoet ? "Instappen (U)" : "Uitstappen (U)"; } voetKnoppen.style.display = teVoet ? "flex" : "none"; }
 function persoonBijwerken() { Samen.zend(mijnInfoVeilig()); if (!persoon) return; scene.remove(persoon.mesh); persoon.mesh = maakPersoon(); scene.add(persoon.mesh); }
 function updateLopen(dt) {
+  if (meeMet && updateMee()) return;
   const p = persoon; if (p.y == null) { p.y = grondY(p.x, p.z); p.vy = 0; }
   const u = p.mesh.userData, diep = zwemDiepte(p.x, p.z), zwemt = diep > 1.1;
   // liggen op het strand: energie laadt langzaam op
@@ -1475,6 +1484,7 @@ function updateLopen(dt) {
       if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
       if (d.id === "arcade") { if (window.openMini) window.openMini(); }
       else if (d.id === "huis") { if (window.openHuis) window.openHuis(); }
+      else if (UITGAAN.some(u => u.id === d.id)) { if (window.openUitgaan) window.openUitgaan(d.id); }
       else if (window.openWinkel) window.openWinkel(d.id);
     }
   });
@@ -1513,8 +1523,8 @@ function natGespoten(q, vx, vz) {
 }
 let S_natTeller = 0;
 function updateLoopCamera(dt) {
-  const p = persoon, fx = Math.sin(p.h), fz = Math.cos(p.h);
-  const doel = new THREE.Vector3(p.x - fx * 3.6, Math.max(0, p.y || 0) + 2.4, p.z - fz * 3.6);
+  const p = persoon, fx = Math.sin(p.h), fz = Math.cos(p.h), ver = meeMet ? 10 : 3.6;
+  const doel = new THREE.Vector3(p.x - fx * ver, Math.max(0, p.y || 0) + (meeMet ? 4.6 : 2.4), p.z - fz * ver);
   camera.position.lerp(doel, Math.min(1, dt * 7));
   camera.lookAt(p.x + fx * 2, Math.max(0, p.y || 0) + 1.4, p.z + fz * 2);
   if (Math.abs(camera.fov - 62) > 0.1) { camera.fov = 62; camera.updateProjectionMatrix(); }
@@ -1887,6 +1897,7 @@ function updateVoetRoute(dt) {
 function roepAuto() {
   if (!teVoet || !persoon) { toast("🚗 Je zit al in je auto.", 1500); return; }
   if (cel) { toast("🔒 Vanuit de cel kun je je auto niet roepen.", 1600); return; }
+  if (meeMet) { toast("🚗 Je rijdt nog mee. Stap eerst uit (U).", 1600); return; }
   if (roepWacht > 0) { toast(`🚗 Even wachten… (${Math.ceil(roepWacht)} s)`, 1200); return; }
   const x = persoon.x, z = persoon.z, lx = dichtsteLijn(klem(x, -280, 280)), lz = dichtsteLijn(klem(z, -280, 280));
   if (Math.abs(x - lx) <= Math.abs(z - lz)) { const k = x >= lx ? 1 : -1; speler.x = lx + k * 4; speler.z = klem(z, -276, 276); speler.h = k > 0 ? Math.PI : 0; }
@@ -1936,13 +1947,88 @@ function updateOpdrachtBorden() {
   });
 }
 H("h3dOpdracht").onclick = () => { keys = {}; naarOpdracht(); };
+
+/* ---------- ⌨️ toetsen-overzicht in het spel (T of de ⌨️-knop) ---------- */
+const toetsPaneel = (() => {
+  const e = document.createElement("div"); e.id = "h3dToetsen";
+  e.style.cssText = "position:absolute;inset:8% 6%;z-index:20;display:none;overflow:auto;background:rgba(10,10,14,.94);border:2px solid #F0C000;border-radius:8px;padding:14px 18px;color:#eee;font:15px/1.45 system-ui,sans-serif;pointer-events:auto";
+  const rij = (t, u) => `<div style="display:flex;gap:10px;margin:3px 0"><b style="min-width:120px;color:#F0C000">${t}</b><span>${u}</span></div>`;
+  const kop = t => `<h4 style="margin:12px 0 4px;color:#C27BEA;font:700 17px Oswald,'Arial Narrow',sans-serif;letter-spacing:.5px">${t}</h4>`;
+  e.innerHTML = `<div style="display:flex;align-items:center"><h3 style="flex:1;margin:0;font:400 24px Anton,Oswald,sans-serif;color:#F0C000;letter-spacing:1px">⌨️ ALLE TOETSEN</h3><button type="button" id="h3dToetsenDicht" style="width:auto;padding:4px 12px">✕ Sluiten (T)</button></div>
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:0 28px">
+  <div>${kop("🚗 RIJDEN")}${rij("Pijltjes / WASD", "gas, remmen/achteruit, sturen")}${rij("Spatie", "handrem (driften)")}${rij("Shift", "nitro 🔥 (koop je in de werkplaats)")}${rij("H", "toeteren")}${rij("G of 💨", "wegblazer: blaas iedereen bij je weg (elke 8 s)")}${rij("E", "opladen / tanken (rekenvraag)")}${rij("U of 🚶", "<b>uitstappen</b>")}
+  ${kop("🗺️ KAART EN OPDRACHTEN")}${rij("O of 🎯", "waar is mijn opdracht? (GPS)")}${rij("K", "grote kaart met alle plekken")}${rij("P", "navigatiepijl aan/uit")}${rij("Tab", "bord / missie wisselen")}${rij("Enter", "HIER IS HET (als je er bent)")}</div>
+  <div>${kop("🚶 TE VOET")}${rij("U of 🚗", "instappen, of een auto naast je jatten")}${rij("Pijltjes", "lopen")}${rij("Shift", "rennen")}${rij("Spatie", "springen")}${rij("X", "💦 waterpistool")}${rij("V", "🩴 slipper")}${rij("L", "liggen op het strand")}${rij("J", "🚗 je auto hierheen roepen")}${rij("B", "borg betalen (in de cel)")}
+  ${kop("⚙️ OVERIG")}${rij("C", "andere camera")}${rij("R", "radio aan/uit")}${rij("M", "geluid aan/uit")}${rij("F", "volledig scherm")}${rij("Q", "mooi / snel beeld")}${rij("T", "dit overzicht")}</div></div>
+  <p style="color:#aaa;margin:12px 0 0">Op een tablet: de knoppen in beeld doen hetzelfde. Een winkel of plek in? Loop naar de lichtgevende deur.</p>`;
+  cv.parentNode.appendChild(e);
+  e.querySelector("#h3dToetsenDicht").onclick = () => wisselToetsen(false);
+  return e;
+})();
+function wisselToetsen(aan) { const nu = aan == null ? toetsPaneel.style.display === "none" : aan; toetsPaneel.style.display = nu ? "block" : "none"; keys = {}; }
+H("h3dToetsKnop").onclick = () => wisselToetsen();
+
+/* ---------- 👥 meerijden bij een klasgenoot: te voet naast zijn/haar auto staan en U drukken ---------- */
+let meeMet = null;
+function stapBijIn(id, p) {
+  meeMet = id; keys = {}; staOp(); persoon.mesh.visible = false;
+  Samen.zend({ t: "e", e: "mee", naar: id, aan: 1 }); Geluid.pling();
+  banner("JE RIJDT MEE 🚗", "met " + (p.info.n || "je klasgenoot") + " · U = uitstappen", "#2bf0ff", 2600);
+}
+function uitMee(tekst) {
+  const p = Samen.peers.get(meeMet); if (meeMet) Samen.zend({ t: "e", e: "mee", naar: meeMet, aan: 0 });
+  meeMet = null; if (!persoon) return;
+  if (p && p.auto) { persoon.x = p.rx + Math.cos(p.rh) * 2.6; persoon.z = p.rz - Math.sin(p.rh) * 2.6; }
+  persoon.y = null; persoon.mesh.visible = true; botsUit(persoon, 0.45);
+  toast(tekst || "🚶 Je bent uitgestapt. Druk op J om je eigen auto te roepen.", 2600);
+}
+function updateMee() {
+  const p = Samen.peers.get(meeMet);
+  if (!p || !p.auto || performance.now() - p.t > 8000) { uitMee("📡 De verbinding met je klasgenoot is weg: je bent uitgestapt."); return false; }
+  persoon.x = p.rx; persoon.z = p.rz; persoon.h = p.rh; persoon.y = 0; persoon.v = 0; persoon.mesh.visible = false;
+  return true;
+}
+
+/* ---------- 💨 WEGBLAZER (G): blaast klasgenoten, politie en voetgangers bij je weg ---------- */
+let blaasWacht = 0, duwX = 0, duwZ = 0;
+const blaasRingen = [];
+function blaasRing(x, z) {
+  const m = new THREE.Mesh(new THREE.TorusGeometry(1, 0.25, 8, 40), new THREE.MeshBasicMaterial({ color: 0x9ff3ff, transparent: true, opacity: 0.9, depthWrite: false }));
+  m.rotation.x = Math.PI / 2; m.position.set(x, 1, z); scene.add(m); blaasRingen.push({ m, t: 0 });
+}
+function blaas() {
+  if (cel) return;
+  if (blaasWacht > 0) { toast(`💨 De wegblazer laadt nog op… (${Math.ceil(blaasWacht)} s)`, 1200); return; }
+  const F = teVoet && persoon ? persoon : speler; blaasWacht = 8;
+  Samen.zend({ t: "e", e: "blaas", x: +F.x.toFixed(1), z: +F.z.toFixed(1) });
+  politie.concat(patrouilles).forEach(c => { const dx = c.x - F.x, dz = c.z - F.z, d = Math.hypot(dx, dz); if (d < 16 && d > 0.1) { c.x += dx / d * (16 - d) * 0.5; c.z += dz / d * (16 - d) * 0.5; if (c.v) c.v *= 0.2; } });
+  mensen.forEach(q => { if (!q.mesh.visible || q.om) return; const dx = q.mesh.position.x - F.x, dz = q.mesh.position.z - F.z, d = Math.hypot(dx, dz); if (d < 12 && d > 0.1) { q.om = 2.6; q.oy = 0; q.vy = 4; q.vxo = dx / d * 5; q.vzo = dz / d * 5; q.ontwijk = 1.5; } });
+  blaasRing(F.x, F.z); Geluid.knal(0.7, 0.7, 260); Geluid.knal(0.4, 0.4, 1600, 0.05); banner("💨 WOESJ!", "", "#2bf0ff", 800);
+}
+function geblazen(b, naam) {
+  blaasRing(b.x, b.z);
+  if (teVoet) return;
+  const dx = speler.x - b.x, dz = speler.z - b.z, d = Math.hypot(dx, dz);
+  if (d > 16 || d < 0.1) return;
+  const k = (16 - d) * 2.2; duwX += dx / d * k; duwZ += dz / d * k; speler.v *= 0.3;
+  Geluid.knal(0.5, 0.5, 300); toast(`💨 ${naam} blies je weg! (jij kunt dat ook: G)`, 2000);
+}
+function updateBlazen(dt) {
+  blaasWacht -= dt;
+  if (Math.abs(duwX) + Math.abs(duwZ) > 0.05) { speler.x += duwX * dt; speler.z += duwZ * dt; const f = Math.exp(-4 * dt); duwX *= f; duwZ *= f; botsUit(speler, 2.2); }
+  for (let i = blaasRingen.length - 1; i >= 0; i--) { const r = blaasRingen[i]; r.t += dt; const s = 1 + r.t * 40; r.m.scale.set(s, s, s); r.m.material.opacity = Math.max(0, 0.9 - r.t * 1.8); if (r.t > 0.5) { scene.remove(r.m); r.m.geometry.dispose(); blaasRingen.splice(i, 1); } }
+  const k = H("h3dBlaas"); if (k) k.style.opacity = blaasWacht > 0 ? 0.45 : 1;
+}
+H("h3dBlaas").onclick = () => blaas();
 function updatePlekken(dt) {
+  updateBlazen(dt);
+  updateUitgaan();
   updateVoetRoute(dt);
   updateOpdrachtBorden();
   zoneWacht -= dt; roepWacht -= dt; updateGestolen(dt); updateCel(dt);
   updateStadion(dt); updateTankstation(dt); updateStrand(dt); updateApenjungle(dt);
 }
-function maakPlekken() { maakHuis(); maakCel(); maakStadion(); maakTankstation(); maakSupermarkt(); maakStrand(); maakApenjungle(); }
+function maakPlekken() { maakUitgaan(); maakHuis(); maakCel(); maakStadion(); maakTankstation(); maakSupermarkt(); maakStrand(); maakApenjungle(); }
 /* knoppen voor tablets: springen, waterpistool, slipper, liggen */
 const voetKnoppen = (() => {
   const e = document.createElement("div"); e.id = "h3dVoet";
@@ -2017,6 +2103,7 @@ function maakCel() {
 }
 const celEl = (() => { const e = document.createElement("button"); e.type = "button"; e.id = "h3dCel"; e.style.cssText = "position:absolute;top:58px;left:50%;transform:translateX(-50%);background:rgba(11,61,145,.92);color:#fff;font:700 18px Oswald,'Arial Narrow',sans-serif;padding:6px 16px;border-radius:6px;border:2px solid #fff;display:none;z-index:8;cursor:pointer;pointer-events:auto"; e.onclick = () => borg(); cv.parentNode.appendChild(e); return e; })();
 function zetInCel() {
+  if (meeMet) { Samen.zend({ t: "e", e: "mee", naar: meeMet, aan: 0 }); meeMet = null; }
   if (teVoet && persoon) { staOp(); scene.remove(persoon.mesh); if (persoon.handdoek) scene.remove(persoon.handdoek); }
   persoon = { x: CEL.x + 1, z: CEL.z, h: Math.PI, mesh: maakPersoon(), stap: 0, y: null, vy: 0 }; scene.add(persoon.mesh); teVoet = true; zetLoopKnop();
   cel = { tijd: CEL.tijd }; celEl.style.display = "block";
@@ -2036,6 +2123,58 @@ function updateCel(dt) {
   cel.tijd -= dt; celEl.textContent = `🔒 IN DE CEL · nog ${Math.max(0, Math.ceil(cel.tijd))} s · klik of B = borg (rekenvraag)`;
   if (persoon) { persoon.x = klem(persoon.x, CEL.x - CEL.w / 2 + 0.5, CEL.x + CEL.w / 2 - 0.5); persoon.z = klem(persoon.z, CEL.z - CEL.d / 2 + 0.5, CEL.z + CEL.d / 2 - 0.5); }
   if (cel.tijd <= 0) vrijUitCel();
+}
+/* =============================================================
+   🪩 DISCO · 🎬 BIOS · 🎳 BOWLING · 🎤 KARAOKE (binnen: gta-uitgaan.js)
+   ============================================================= */
+const UITGAAN = [
+  { id: "disco", naam: "🪩 DISCO", kleur: 0xff2bd6, bx: -175, bz: 35, muur: 0x15101f },
+  { id: "bios", naam: "🎬 BIOS", kleur: 0xd0201b, bx: 175, bz: -105, muur: 0x2a1c1c },
+  { id: "bowling", naam: "🎳 BOWLING", kleur: 0x2bf0ff, bx: -35, bz: -105, muur: 0x1b2433 },
+  { id: "karaoke", naam: "🎤 KARAOKE", kleur: 0x7b2ff7, bx: 105, bz: -175, muur: 0x1d1530 }
+];
+UITGAAN.forEach(u => { NIEUWE_BLOKKEN.push(u); DEUREN.push({ id: u.id, naam: u.naam, kleur: u.kleur, x: u.bx, z: u.bz + 7.4, h: 0 }); });
+const discoBundels = [];
+function maakUitgaan() {
+  UITGAAN.forEach(u => {
+    const x = u.bx, z = u.bz, y0 = STOEP, neon = kleurMat(u.kleur, 0.3, { emissive: LIN(u.kleur), emissiveIntensity: 1.4 });
+    scene.add(mesh(new THREE.BoxGeometry(48, 0.05, 48), kleurMat(0x3a3a44, 0.9), x, y0 + 0.03, z));
+    doos(30, 10, 22, kleurMat(u.muur, 0.6), x, y0 + 5, z - 4, true);
+    [[0, 10.05, 7.05, 30.2, 0.25, 0.25], [0, 0.3, 7.05, 30.2, 0.2, 0.2], [-15.05, 5, 7.05, 0.2, 10, 0.2], [15.05, 5, 7.05, 0.2, 10, 0.2]].forEach(([dx, dy, dz, w, h, d]) => scene.add(mesh(new THREE.BoxGeometry(w, h, d), neon, x + dx, y0 + dy, z + dz)));
+    const b = bord(u.naam, "#fff", hexCss(u.kleur), 12, 3); b.position.set(x, 13.6, z + 7); scene.add(b);
+    // loper naar de deur
+    scene.add(mesh(new THREE.BoxGeometry(3, 0.06, 20), kleurMat(u.id === "bios" ? 0xb01020 : 0x222222, 0.8), x, y0 + 0.06, z + 17));
+    if (u.id === "disco") {
+      const bol = mesh(new THREE.SphereGeometry(1.6, 18, 12), std({ color: LIN(0xdddddd), metalness: 1, roughness: 0.15 }), x, y0 + 12.5, z - 4); scene.add(bol); discoBundels.bol = bol;
+      [0xff2bd6, 0x2bf0ff, 0x39ff6a, 0xF0C000].forEach((k, i) => {
+        const c = new THREE.Mesh(new THREE.ConeGeometry(2.2, 40, 16, 1, true), new THREE.MeshBasicMaterial({ color: k, transparent: true, opacity: 0.18, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+        c.geometry.translate(0, 20, 0); c.position.set(x + (i % 2 ? 10 : -10), y0 + 10, z - 4 + (i < 2 ? -6 : 6)); c.userData.f = i * 1.6; scene.add(c); discoBundels.push(c);
+      });
+    }
+    if (u.id === "bios") {
+      ["🚕 TURBO DE TAXI", "🚀 PI IN DE RUIMTE", "🐧 PINGO REKENT"].forEach((t, i) => { const p = bord(t, "#fff", ["#d0201b", "#2b6cff", "#2fa84f"][i], 7, 2.2); p.position.set(x - 9 + i * 9, 7.6, z + 7.4); scene.add(p); });
+    }
+    if (u.id === "bowling") {
+      const wit = kleurMat(0xffffff, 0.3), rood = kleurMat(0xd0201b, 0.4), kegel = new THREE.Group();
+      kegel.add(mesh(new THREE.CylinderGeometry(0.7, 1.3, 4, 18), wit, 0, 2, 0), mesh(new THREE.SphereGeometry(1.35, 18, 12), wit, 0, 4.3, 0), mesh(new THREE.CylinderGeometry(0.75, 0.75, 0.5, 18), rood, 0, 5.6, 0), mesh(new THREE.SphereGeometry(0.85, 16, 10), wit, 0, 6.6, 0));
+      kegel.position.set(x - 10, y0 + 10, z - 4); scene.add(kegel); discoBundels.kegel = kegel;
+    }
+    if (u.id === "karaoke") {
+      const mic = new THREE.Group(), zw = kleurMat(0x222222, 0.4, { metalness: 0.6 });
+      mic.add(mesh(new THREE.CylinderGeometry(0.45, 0.25, 4, 14), zw, 0, 2, 0), mesh(new THREE.SphereGeometry(1, 18, 12), kleurMat(0xcfcfcf, 0.3, { metalness: 0.9 }), 0, 4.6, 0));
+      mic.position.set(x + 10, y0 + 10, z - 4); mic.rotation.z = 0.35; scene.add(mic); discoBundels.mic = mic;
+      for (let i = 0; i < 5; i++) { const n = bord("♪", hexCss([0xff2bd6, 0x2bf0ff, 0xF0C000][i % 3]), "rgba(0,0,0,0)", 1.6, 1.6); n.position.set(x + 6 + i * 1.8, 16 + (i % 2), z - 4); scene.add(n); discoBundels.push({ noot: n, i }); }
+    }
+  });
+}
+function updateUitgaan() {
+  discoBundels.forEach(c => {
+    if (c.noot) { c.noot.position.y = STOEP + 16 + Math.sin(tijd * 2 + c.i) * 0.8; return; }
+    const f = tijd * 0.9 + c.userData.f; c.rotation.set(Math.sin(f) * 0.6, 0, Math.cos(f * 1.3) * 0.6);
+  });
+  if (discoBundels.bol) discoBundels.bol.rotation.y = tijd;
+  if (discoBundels.kegel) discoBundels.kegel.rotation.y = tijd * 0.8;
+  if (discoBundels.mic) discoBundels.mic.rotation.y = Math.sin(tijd) * 0.5;
 }
 /* =============================================================
    MAKKELIJK RIJDEN (standaard aan): rustiger optrekken, lagere topsnelheid,
@@ -2101,15 +2240,16 @@ function updateSpeler(dt) {
   speler.v = klem(speler.v, -12, max);
   if (Math.abs(speler.v) < 0.05 && !gasWaarde && !rem) speler.v = 0;
   speler.rem = (rem && speler.v > 0) || handrem ? 1 : 0;
-  speler.stuur += (stuur - speler.stuur) * Math.min(1, dt * (stuur ? 6 : 12));
+  speler.stuur += (stuur - speler.stuur) * Math.min(1, dt * (stuur ? 9 : 12));
   // draaien gaat minder snel naarmate je harder rijdt (geen rondjes meer)
-  speler.h += speler.stuur * (makkelijk ? 1.7 : 1.9) * klem(speler.v / 6, -1, 1) / (1 + Math.abs(speler.v) / 22) * (handrem ? 2.1 : drift > 0.3 && !makkelijk ? 1.35 : 1) * dt;
+  const stuurKracht = Math.abs(speler.v) < 0.3 ? 0 : Math.sign(speler.v) * Math.max(0.45, Math.min(1, Math.abs(speler.v) / 4));
+  speler.h += speler.stuur * (makkelijk ? 2.3 : 2.1) * stuurKracht / (1 + Math.abs(speler.v) / 30) * (handrem ? 2.1 : drift > 0.3 && !makkelijk ? 1.35 : 1) * dt;
   // rijstrookhulp: laat je het stuur los, dan trekt de auto zichzelf recht langs de weg
   if (!stuur && !autopiloot && !handrem && drift < 0.3 && Math.abs(speler.v) > 3) {
     const recht = Math.round(speler.h / (Math.PI / 2)) * (Math.PI / 2), af = hoekVerschil(recht, speler.h);
-    if (Math.abs(af) < (makkelijk ? 0.7 : 0.45)) speler.h += af * Math.min(1, dt * (makkelijk ? 6 : 3));
+    if (Math.abs(af) < (makkelijk ? 0.22 : 0.14)) speler.h += af * Math.min(1, dt * (makkelijk ? 4 : 3));
     // makkelijk: blijf in het midden van je rijstrook (niet tegen de stoep of een gebouw)
-    if (makkelijk && Math.abs(af) < 0.25) {
+    if (makkelijk && Math.abs(af) < 0.12) {
       const langsZ = Math.abs(Math.cos(speler.h)) > 0.9, pos = langsZ ? speler.x : speler.z, lijn = Math.round(pos / 70) * 70;
       if (Math.abs(pos - lijn) < 8.5) { const strook = pos < lijn ? lijn - 3.6 : lijn + 3.6, d = (strook - pos) * Math.min(1, dt * 1.6); if (langsZ) speler.x += d; else speler.z += d; }
     }
@@ -2777,7 +2917,7 @@ const mijnInfoVeilig = () => { try { return mijnInfo(); } catch (e) { return { t
 function onBericht(p, b) {
   if (b.t === "p") {
     p.x = b.x; p.z = b.z; p.h = b.h; p.v = b.v; p.t = performance.now();
-    p.lo = !!b.lo; if (b.lo) { p.px = b.px; p.pz = b.pz; p.ph = b.ph; p.pv = b.pv || 0; p.py = b.py || 0; }
+    p.lo = !!b.lo; if (b.lo) { p.px = b.px; p.pz = b.pz; p.ph = b.ph; p.pv = b.pv || 0; p.py = b.py || 0; } p.mee = !!b.pm;
     if (!p.auto) { p.auto = maakAuto(parseInt(String(p.info.k || "#e8e8e8").slice(1), 16) || 0xe8e8e8, "ander", TYPES[p.info.ty] ? p.info.ty : "sport"); p.autoType = p.info.ty; p.rx = b.x; p.rz = b.z; p.rh = b.h; zetLabel(p); }
   } else if (b.t === "i") {
     const nieuw = !p.info.n, kleurAnders = p.info.k !== b.k; p.info = b;
@@ -2791,6 +2931,8 @@ function onBericht(p, b) {
     if (b.e === "geslaagd") toast(`🏁 ${naam} haalde missie ${b.m}!`, 2600);
     if (b.e === "straf") toast(`⛔ ${naam} heeft 5 seconden straf!`, 2000);
     if (b.e === "jat" && b.naar === Samen.id && speler.buit) { speler.buit = false; jatWacht = 4; Samen.zend(mijnInfoVeilig()); Geluid.botsing(8); toast(`😱 ${naam} jatte jouw buit! Je eigen munten heb je nog. Zoek een nieuwe buit 💰 op de kaart.`, 3200); }
+    if (b.e === "mee" && b.naar === Samen.id) { toast(b.aan ? `🚗 ${naam} rijdt met je mee! Rij voorzichtig 😉` : `🚶 ${naam} is uitgestapt.`, 2600); if (b.aan) Geluid.pling(); }
+    if (b.e === "blaas") geblazen(b, naam);
     if (b.e === "busted") toast(`🚔 ${naam} is gepakt door de politie!`, 2400);
     if (b.e === "toets") toast(`🏆 ${naam} heeft de Eindbaas-toets gemaakt!`, 2600);
   }
@@ -2806,7 +2948,7 @@ function updateSamen(dt) {
   if (!Samen.aan) return;
   const nu = performance.now();
   if (nu - Samen.laatstPos > 100) { Samen.laatstPos = nu; const pb = { t: "p", x: +speler.x.toFixed(2), z: +speler.z.toFixed(2), h: +speler.h.toFixed(3), v: +speler.v.toFixed(2) };
-    if (teVoet && persoon) { pb.lo = 1; pb.px = +persoon.x.toFixed(2); pb.pz = +persoon.z.toFixed(2); pb.ph = +persoon.h.toFixed(3); pb.pv = keys.up ? (keys.rennen ? 8 : 4.5) : 0; pb.py = +(persoon.y || 0).toFixed(2); }
+    if (teVoet && persoon) { pb.lo = 1; pb.px = +persoon.x.toFixed(2); pb.pz = +persoon.z.toFixed(2); pb.ph = +persoon.h.toFixed(3); pb.pv = keys.up ? (keys.rennen ? 8 : 4.5) : 0; pb.py = +(persoon.y || 0).toFixed(2); if (meeMet) pb.pm = 1; }
     Samen.zend(pb); }
   if (nu - Samen.laatstInfo > 2000) { Samen.laatstInfo = nu; Samen.zend(mijnInfoVeilig()); }
   if (tijd - Samen.laatstHallo > 60) zegHallo();
@@ -2822,7 +2964,8 @@ function updateSamen(dt) {
 }
 /* Een klasgenoot die uitgestapt is: je ziet hem lopen, met zijn eigen kleren en naam */
 function updateLoper(p, dt, nu) {
-  if (!p.lo || nu - p.t > 15000) { if (p.loper) p.loper.visible = false; return; }
+  if (!p.lo || p.mee || nu - p.t > 15000) { if (p.loper) p.loper.visible = false; return; }
+  p.loper && (p.loper.visible = true);
   const sleutel = JSON.stringify(p.info.pp || {});
   if (!p.loper || p.loperSleutel !== sleutel) {
     if (p.loper) scene.remove(p.loper);
@@ -2874,6 +3017,8 @@ addEventListener("keydown", e => {
   if (k === "b") { borg(); return; }
   if (k === "j") { roepAuto(); return; }
   if (k === "o") { keys = {}; naarOpdracht(); return; }
+  if (k === "t" || e.key === "?") { wisselToetsen(); return; }
+  if (k === "g") { blaas(); return; }
   if (k === "x") { if (teVoet) keys.spuit = true; return; } if (k === "v") { slipper(); return; } if (k === "l") { liggen(); return; }
   if (k === "k") { keys = {}; openStadkaart(); return; }
   if (k === "c") wisselCamera(); else if (k === "h") toeter(); else if (k === "m") wisselGeluid(); else if (k === "r") wisselRadio(); else if (k === "f") volledig(); else if (k === "q") zetKwaliteit(!HOOG);
@@ -3026,10 +3171,13 @@ window.Stad = {
   get teVoet() { return teVoet; },
   get persoonPos() { return persoon ? { x: persoon.x, z: persoon.z, h: persoon.h } : null; },
   bustTest() { gepaktDoorPolitie(); },
+  muziek(z) { Geluid.init(); if (z) { Stad._radio = Stad._radio == null ? Geluid.radio : Stad._radio; Geluid.zender(z); Geluid.radioZet(true); } else if (Stad._radio != null) { Geluid.zender(autoKeuze().radio || "pi"); Geluid.radioZet(Stad._radio); Stad._radio = null; } },
+  piep(f, d, t, v, s) { Geluid.init(); Geluid.toon(f, d, t || "square", v || 0.15, s || 0); },
+  klap(v, d, f) { Geluid.init(); Geluid.knal(v, d, f); },
   get verkeerPos() { return verkeer.map(c => ({ x: c.x, z: c.z })); },
   zetPersoon(x, z, h) { if (persoon) { persoon.x = x; persoon.z = z; persoon.h = h || 0; persoon.y = null; persoon.vy = 0; } },
   zetSpeler(x, z, h) { speler.x = x; speler.z = z; speler.h = h || 0; speler.v = speler.vx = speler.vz = 0; },
-  get plekTest() { return { cel: cel ? cel.tijd : null, gestolen: gestolenAuto, type: speler.type, teVoet, bal: bal ? { x: bal.x, z: bal.z, y: bal.y } : null, goals: stadGoals, apen: apen.stand, toren: apen.toren, lig: !!(persoon && persoon.lig), y: persoon ? persoon.y : null, x: persoon ? persoon.x : null, z: persoon ? persoon.z : null, autoX: speler.x, autoZ: speler.z }; },
+  get plekTest() { return { mee: meeMet, cel: cel ? cel.tijd : null, gestolen: gestolenAuto, type: speler.type, teVoet, bal: bal ? { x: bal.x, z: bal.z, y: bal.y } : null, goals: stadGoals, apen: apen.stand, toren: apen.toren, lig: !!(persoon && persoon.lig), y: persoon ? persoon.y : null, x: persoon ? persoon.x : null, z: persoon ? persoon.z : null, autoX: speler.x, autoZ: speler.z }; },
   persoonBijwerken() { persoonBijwerken(); },
   uitstappen() { uitstappen(); },
   loslaten() { keys = {}; },

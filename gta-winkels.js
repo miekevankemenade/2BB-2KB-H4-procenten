@@ -104,6 +104,7 @@
       <circle cx="73" cy="49" r="2.6" fill="#222"/><circle cx="87" cy="49" r="2.6" fill="#222"/><path d="M73 58 Q80 63 87 58" stroke="#222" stroke-width="2" fill="none"/>
       ${bril}${hoofd}</svg>`;
   }
+  window.popSvg = popSvg;
   function teken() {
     const W = WINKELS[winkel];
     const groepen = [...new Set(W.items.map(i => i.groep))];
