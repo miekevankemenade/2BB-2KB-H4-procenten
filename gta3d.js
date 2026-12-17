@@ -2136,6 +2136,7 @@ function updateVolleybal(dt) {
   b.m.position.set(b.x, b.y, b.z); b.m.rotation.x += b.vz * dt * 2; b.m.rotation.z -= b.vx * dt * 2;
 }
 function updatePlekken(dt) {
+  updateMijnDier(dt); updateParkDieren(dt);
   updateBurger(dt); updateZwembad(dt);
   updateVolleybal(dt);
   updateWheelie(dt);
@@ -2146,7 +2147,7 @@ function updatePlekken(dt) {
   zoneWacht -= dt; roepWacht -= dt; updateGestolen(dt); updateCel(dt);
   updateStadion(dt); updateTankstation(dt); updateStrand(dt); updateApenjungle(dt);
 }
-function maakPlekken() { maakSchool(); maakBurger(); maakZwembad(); maakVolleybal(); maakUitgaan(); maakHuis(); maakCel(); maakStadion(); maakTankstation(); maakSupermarkt(); maakStrand(); maakApenjungle(); }
+function maakPlekken() { maakDierenwinkel(); maakSchool(); maakBurger(); maakZwembad(); maakVolleybal(); maakUitgaan(); maakHuis(); maakCel(); maakStadion(); maakTankstation(); maakSupermarkt(); maakStrand(); maakApenjungle(); }
 /* knoppen voor tablets: springen, waterpistool, slipper, liggen */
 const voetKnoppen = (() => {
   const e = document.createElement("div"); e.id = "h3dVoet";
@@ -2420,6 +2421,120 @@ function updateZwembad(dt) {
   }
   const tx = ZWEMBAD.bx + 15, tz = ZWEMBAD.bz - 14;
   if ((p.y || 0) > STOEP + 5 && Math.hypot(p.x - (tx - 1.2), p.z - (tz - 0.2)) < 1.3) { glij = { t: 0 }; keys = {}; banner("WIEEE! 🛝", "", "#ff7a00", 900); Geluid.pling(); }
+}
+/* =============================================================
+   🐾 HUISDIEREN: koop er een in de dierenwinkel, hij loopt (of vliegt) met je mee
+   ============================================================= */
+const DIERWINKEL = { bx: -35, bz: -175 };
+NIEUWE_BLOKKEN.push(DIERWINKEL);
+DEUREN.push({ id: "dieren", naam: "🐾 DIERENWINKEL", kleur: 0x39ff6a, x: DIERWINKEL.bx - 6, z: DIERWINKEL.bz + 7.4, h: 0 });
+function maakDierenwinkel() {
+  const x = DIERWINKEL.bx, z = DIERWINKEL.bz, y0 = STOEP;
+  scene.add(mesh(new THREE.BoxGeometry(48, 0.05, 48), kleurMat(0x6d6f78, 0.9), x, y0 + 0.03, z));
+  doos(20, 6, 14, kleurMat(0xfff1d6, 0.8), x - 6, y0 + 3, z, true);
+  doos(20.4, 0.8, 14.4, kleurMat(0x2fa84f, 0.5), x - 6, y0 + 6.4, z, false);
+  const raam = mesh(new THREE.PlaneGeometry(14, 3), new THREE.MeshBasicMaterial({ color: 0xd8f5ff }), x - 6, y0 + 2.4, z + 7.02); scene.add(raam);
+  const b = bord("🐾 DIERENWINKEL", "#000", "#39ff6a", 11, 2.6); b.position.set(x - 6, 10, z + 7); scene.add(b);
+  // hondenpark met hek, grasveld en een paar dieren die rondlopen
+  const gras = mesh(new THREE.BoxGeometry(16, 0.06, 40), MAT.gras, x + 14, y0 + 0.05, z); gras.receiveShadow = true; scene.add(gras);
+  const hek = kleurMat(0x8a5a2b, 0.7);
+  for (let i = -20; i <= 20; i += 1.6) [x + 6, x + 22].forEach(px => { if (!(px === x + 6 && Math.abs(i) < 2)) scene.add(mesh(new THREE.BoxGeometry(0.12, 0.9, 0.12), hek, px, y0 + 0.45, z + i)); });
+  const pb = bord("🐕 HONDENPARK", "#000", "#fff", 6, 1.4); pb.position.set(x + 14, 3.4, z + 20); scene.add(pb);
+  ["hond", "kat", "konijn", "hond"].forEach((s, i) => { const d = maakDier(s, [0x8a5a2b, 0xf0a030, 0xffffff, 0x111111][i]); d.position.set(x + 10 + (i % 2) * 7, y0, z - 12 + i * 7); scene.add(d); parkDieren.push({ d, f: i * 1.7, x0: x + 14, z0: z - 10 + i * 6 }); });
+}
+const parkDieren = [];
+function maakDier(soort, kleur) {
+  const g = new THREE.Group(), vacht = kleurMat(kleur != null ? kleur : 0x8a5a2b, 0.8), donker = kleurMat(0x222222, 0.6), wit = kleurMat(0xffffff, 0.7), u = { soort, benen: [], vleugels: [] };
+  const bol = (r, sx, sy, sz, m, x, y, z) => { const b = mesh(new THREE.SphereGeometry(r, 14, 10), m, x, y, z); b.scale.set(sx, sy, sz); b.castShadow = true; g.add(b); return b; };
+  const oog = (x, y, z) => { g.add(mesh(new THREE.SphereGeometry(0.035, 8, 6), donker, x, y, z)); };
+  const been = (x, z, l, d) => { const p = new THREE.Group(); p.position.set(x, l, z); p.add(mesh(new THREE.CylinderGeometry(d, d * 0.9, l, 8), vacht, 0, -l / 2, 0)); g.add(p); u.benen.push(p); };
+  if (soort === "hond" || soort === "kat" || soort === "pony") {
+    const s = soort === "pony" ? 2.1 : soort === "kat" ? 0.8 : 1, l = 0.28 * s;
+    bol(0.25 * s, 0.9, 0.8, 1.5, vacht, 0, l + 0.14 * s, 0);
+    bol(0.17 * s, 1, 1, 1.05, vacht, 0, l + 0.36 * s, 0.38 * s);
+    bol(0.08 * s, 1, 0.8, 1.3, soort === "kat" ? vacht : wit, 0, l + 0.31 * s, 0.53 * s);
+    g.add(mesh(new THREE.SphereGeometry(0.03 * s, 8, 6), donker, 0, l + 0.33 * s, 0.63 * s));
+    oog(-0.07 * s, l + 0.42 * s, 0.52 * s); oog(0.07 * s, l + 0.42 * s, 0.52 * s);
+    [-1, 1].forEach(k => {
+      if (soort === "hond") { const o = bol(0.06, 0.6, 1.6, 0.9, donker, k * 0.15, l + 0.38, 0.34); o.rotation.z = k * 0.3; }
+      else { const o = mesh(new THREE.ConeGeometry(0.06 * s, 0.13 * s, 4), vacht, k * 0.09 * s, l + 0.52 * s, 0.36 * s); g.add(o); }
+    });
+    [[-1, 1], [1, 1], [-1, -1], [1, -1]].forEach(([a, b]) => been(a * 0.12 * s, b * 0.22 * s, l, 0.045 * s));
+    const staart = new THREE.Group(); staart.position.set(0, l + 0.22 * s, -0.36 * s); const st = mesh(new THREE.CylinderGeometry(0.025 * s, 0.035 * s, soort === "kat" ? 0.4 : 0.25 * s, 6), soort === "pony" ? kleurMat(0xff8fc8, 0.6) : vacht, 0, 0.12 * s, 0); staart.add(st); staart.rotation.x = -0.7; g.add(staart); u.staart = staart;
+    if (soort === "pony") { g.add(mesh(new THREE.ConeGeometry(0.05, 0.4, 8), kleurMat(0xF5C542, 0.3, { metalness: 0.6, emissive: LIN(0xF5C542), emissiveIntensity: 0.4 }), 0, l + 0.82, 0.48)); const manen = bol(0.08, 0.8, 1.6, 3, kleurMat(0xff8fc8, 0.6), 0, l + 0.55, 0.12); manen.rotation.x = 0.4; }
+  } else if (soort === "konijn") {
+    bol(0.2, 1, 0.9, 1.2, vacht, 0, 0.2, 0); bol(0.13, 1, 1, 1, vacht, 0, 0.38, 0.17);
+    [-1, 1].forEach(k => { const o = bol(0.04, 0.7, 2.8, 0.7, vacht, k * 0.05, 0.62, 0.13); o.rotation.z = k * 0.2; });
+    oog(-0.06, 0.42, 0.28); oog(0.06, 0.42, 0.28); g.add(mesh(new THREE.SphereGeometry(0.06, 8, 6), wit, 0, 0.24, -0.24)); u.hop = true;
+  } else if (soort === "pinguin") {
+    bol(0.22, 1, 1.5, 0.95, donker, 0, 0.34, 0); bol(0.17, 1, 1.35, 0.7, wit, 0, 0.32, 0.08); bol(0.14, 1, 1, 1, donker, 0, 0.72, 0);
+    g.add(mesh(new THREE.ConeGeometry(0.04, 0.12, 6).rotateX(Math.PI / 2), kleurMat(0xff9a1a, 0.5), 0, 0.7, 0.16)); oog(-0.05, 0.76, 0.11); oog(0.05, 0.76, 0.11);
+    [-1, 1].forEach(k => { const v = new THREE.Group(); v.position.set(k * 0.21, 0.5, 0); v.add(mesh(new THREE.BoxGeometry(0.04, 0.3, 0.14), donker, 0, -0.15, 0)); g.add(v); u.vleugels.push(v); });
+    [-1, 1].forEach(k => g.add(mesh(new THREE.BoxGeometry(0.08, 0.03, 0.12), kleurMat(0xff9a1a, 0.5), k * 0.08, 0.02, 0.04))); u.waggel = true;
+  } else {   // papegaai of draak: vliegt
+    const draak = soort === "draak", m = draak ? kleurMat(kleur != null ? kleur : 0x2fa84f, 0.5) : kleurMat(0xd0201b, 0.6), s = draak ? 1.6 : 1;
+    bol(0.1 * s, 1, 1, 1.6, m, 0, 0, 0); bol(0.08 * s, 1, 1, 1, m, 0, 0.06 * s, 0.13 * s);
+    g.add(mesh(new THREE.ConeGeometry(0.03 * s, 0.08 * s, 6).rotateX(Math.PI / 2), draak ? kleurMat(0xF5C542, 0.5) : kleurMat(0xF0C000, 0.5), 0, 0.04 * s, 0.23 * s)); oog(-0.04 * s, 0.1 * s, 0.18 * s); oog(0.04 * s, 0.1 * s, 0.18 * s);
+    [-1, 1].forEach(k => { const v = new THREE.Group(); v.position.set(k * 0.06 * s, 0.03, 0); v.add(mesh(new THREE.BoxGeometry(0.28 * s, 0.02, 0.14 * s), draak ? kleurMat(0x9fe8a0, 0.5) : kleurMat(0x2b6cff, 0.6), k * 0.14 * s, 0, 0)); g.add(v); u.vleugels.push(v); });
+    const st = mesh(new THREE.BoxGeometry(0.06 * s, 0.02, 0.24 * s), draak ? m : kleurMat(0xF0C000, 0.6), 0, -0.02, -0.22 * s); g.add(st);
+    if (draak) [-1, 1].forEach(k => g.add(mesh(new THREE.ConeGeometry(0.02, 0.08, 6), kleurMat(0xF5C542, 0.5), k * 0.04, 0.2, 0.1)));
+    u.vliegt = true;
+  }
+  g.userData = u; return g;
+}
+function animeerDier(d, v, dt, t) {
+  const u = d.userData, zw = Math.sin(t * (v > 0.3 ? 12 : 0)) * Math.min(0.7, v * 0.15);
+  u.benen.forEach((b, i) => { b.rotation.x = (i === 0 || i === 3 ? zw : -zw); });
+  if (u.staart) u.staart.rotation.z = Math.sin(t * (v > 0.3 ? 8 : 14)) * 0.5;
+  if (u.vliegt) u.vleugels.forEach((w, i) => { w.rotation.z = (i ? -1 : 1) * Math.sin(t * 18) * 0.8; });
+  if (u.waggel) { d.rotation.z = Math.sin(t * 9) * (v > 0.3 ? 0.18 : 0.03); u.vleugels.forEach((w, i) => { w.rotation.z = (i ? -1 : 1) * (0.2 + Math.abs(Math.sin(t * 5)) * 0.3); }); }
+}
+let mijnDier = null;
+function volgDier(d, st, doelX, doelZ, doelY, h, dt) {
+  const u = d.userData, dx = doelX - st.x, dz = doelZ - st.z, afst = Math.hypot(dx, dz);
+  if (afst > 30) { st.x = doelX; st.z = doelZ; }
+  let v = 0;
+  if (afst > 0.25) { v = Math.min(afst * 3, 11); st.x += dx / afst * v * dt; st.z += dz / afst * v * dt; st.h += hoekVerschil(Math.atan2(dx, dz), st.h) * Math.min(1, dt * 8); }
+  else st.h += hoekVerschil(h, st.h) * Math.min(1, dt * 3);
+  let y = doelY;
+  if (u.hop && v > 0.3) y += Math.abs(Math.sin(tijd * 9)) * 0.25;
+  st.y = st.y == null ? y : st.y + (y - st.y) * Math.min(1, dt * 8);
+  d.position.set(st.x, st.y, st.z); d.rotation.y = st.h; animeerDier(d, v, dt, tijd);
+}
+function updateMijnDier(dt) {
+  const P = (window.Spel && Spel.staat() && Spel.staat().persoon) || {}, soort = P.huisdier || null, sleutel = soort ? soort + ":" + (P.dierKleur || "") + ":" + (P.huisdierNaam || "") : null;
+  if ((mijnDier && mijnDier.sleutel) !== sleutel) {
+    if (mijnDier) scene.remove(mijnDier.d);
+    mijnDier = null;
+    if (soort) {
+      const d = maakDier(soort, P.dierKleur);
+      if (P.huisdierNaam) { const n = bord(P.huisdierNaam, "#fff", "rgba(0,0,0,.55)", 1.6, 0.45); n.position.y = soort === "pony" ? 2.2 : 1.1; d.add(n); }
+      scene.add(d); mijnDier = { d, sleutel, st: { x: speler.x, z: speler.z, h: 0, y: null } };
+    }
+  }
+  if (!mijnDier) return;
+  const d = mijnDier.d, u = d.userData;
+  if (!teVoet || !persoon || meeMet) { d.visible = false; mijnDier.st.x = speler.x; mijnDier.st.z = speler.z; mijnDier.st.y = null; return; }
+  d.visible = true;
+  const p = persoon, fx = Math.sin(p.h), fz = Math.cos(p.h), py = Math.max(0, p.y || 0);
+  if (u.vliegt) volgDier(d, mijnDier.st, p.x + fz * 0.55, p.z - fx * 0.55, py + 2.25 + Math.sin(tijd * 3) * 0.15, p.h, dt);
+  else {
+    const tx = p.x - fx * 1.3 - fz * 0.7, tz = p.z - fz * 1.3 + fx * 0.7, diep = zwemDiepte(tx, tz);
+    volgDier(d, mijnDier.st, tx, tz, diep > 0.5 ? zwemOpp(tx, tz) - 0.25 : Math.max(grondY(tx, tz), py > 1 ? vloerOnder(tx, tz, py).y : 0), p.h, dt);
+  }
+}
+function updateParkDieren(dt) {
+  parkDieren.forEach(q => { if (!q.st) q.st = { x: q.x0, z: q.z0, h: 0, y: null }; const t = tijd * 0.35 + q.f; volgDier(q.d, q.st, q.x0 + Math.sin(t) * 5, q.z0 + Math.cos(t * 1.3) * 6, STOEP, 0, dt); });
+}
+function updatePeerDier(p, dt) {
+  const pp = p.info.pp || {}, soort = pp.huisdier;
+  if (!soort || !p.loper || !p.loper.visible) { if (p.dier) p.dier.visible = false; return; }
+  const sleutel = soort + ":" + (pp.dierKleur || "");
+  if (!p.dier || p.dierSleutel !== sleutel) { if (p.dier) scene.remove(p.dier); p.dier = maakDier(soort, pp.dierKleur); p.dierSleutel = sleutel; p.dierSt = { x: p.lrx, z: p.lrz, h: 0, y: null }; scene.add(p.dier); }
+  p.dier.visible = true;
+  const fx = Math.sin(p.lrh), fz = Math.cos(p.lrh), y = p.loper.position.y;
+  if (p.dier.userData.vliegt) volgDier(p.dier, p.dierSt, p.lrx + fz * 0.55, p.lrz - fx * 0.55, y + 2.25, p.lrh, dt);
+  else volgDier(p.dier, p.dierSt, p.lrx - fx * 1.3 - fz * 0.7, p.lrz - fz * 1.3 + fx * 0.7, y, p.lrh, dt);
 }
 /* =============================================================
    MAKKELIJK RIJDEN (standaard aan): rustiger optrekken, lagere topsnelheid,
@@ -3152,13 +3267,14 @@ function sluitPeer(id, stil) {
   const p = Samen.peers.get(id); if (!p) return;
   Samen.peers.delete(id);
   try { p.dc && p.dc.close(); p.pc.close(); } catch (e) {}
+  if (p.dier) scene.remove(p.dier);
   if (p.auto) { scene.remove(p.auto.mesh); p.auto = null; }
   if (!stil && p.info.n && p.status === "open") toast(`👋 ${p.info.n} is gestopt met rijden`, 2200);
   telSamen();
 }
 function mijnInfo() {
   const S = Spel.staat(), i = Spel.info ? Spel.info() : {};
-  return { t: "i", n: kortNaam(S.naam), k: S.kleur || "#e8e8e8", s: speler.type === "sport" ? 1 : 0, ty: speler.type || "hatch", b: speler.buit ? 1 : 0, pp: S.persoon || null, m: i.missies || 0, pt: i.punten || 0, w: wanted };
+  return { t: "i", n: kortNaam(S.naam), k: S.kleur || "#e8e8e8", s: speler.type === "sport" ? 1 : 0, ty: speler.type || "hatch", b: speler.buit ? 1 : 0, pp: S.persoon ? Object.assign({}, S.persoon, { huisdierNaam: undefined }) : null, m: i.missies || 0, pt: i.punten || 0, w: wanted };
 }
 const mijnInfoVeilig = () => { try { return mijnInfo(); } catch (e) { return { t: "x" }; } };
 function onBericht(p, b) {
@@ -3211,7 +3327,7 @@ function updateSamen(dt) {
 }
 /* Een klasgenoot die uitgestapt is: je ziet hem lopen, met zijn eigen kleren en naam */
 function updateLoper(p, dt, nu) {
-  if (!p.lo || p.mee || nu - p.t > 15000) { if (p.loper) p.loper.visible = false; return; }
+  if (!p.lo || p.mee || nu - p.t > 15000) { if (p.loper) p.loper.visible = false; if (p.dier) p.dier.visible = false; return; }
   p.loper && (p.loper.visible = true);
   const sleutel = JSON.stringify(p.info.pp || {});
   if (!p.loper || p.loperSleutel !== sleutel) {
@@ -3225,6 +3341,7 @@ function updateLoper(p, dt, nu) {
   p.lstap += p.pv * dt * 2.2; const u = p.loper.userData, zw = p.pv ? Math.sin(p.lstap) * 0.6 : 0;
   u.b1.rotation.x = zw; u.b2.rotation.x = -zw; u.a1.rotation.x = -zw * 0.8; u.a2.rotation.x = zw * 0.8;
   p.loper.position.set(p.lrx, Math.max(grondY(p.lrx, p.lrz), p.py || 0), p.lrz); p.loper.rotation.y = p.lrh; p.loper.visible = true;
+  updatePeerDier(p, dt);
 }
 function telSamen() {
   if (!Samen.aan) return;

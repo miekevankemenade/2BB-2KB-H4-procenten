@@ -6,7 +6,7 @@
    ============================================================= */
 "use strict";
 (function () {
-  const PERSOON_START = { shirtKleur: 0x2f5d8a, broekKleur: 0x1f3b63, schoenKleur: 0xf2f2f2, haarKleur: 0x3b2414, kapsel: "kort", hoofd: "", petKleur: 0xd0201b, bril: false, jas: "", huid: 0xe0ac69 };
+  const PERSOON_START = { huisdier: null, dierKleur: 0x8a5a2b, shirtKleur: 0x2f5d8a, broekKleur: 0x1f3b63, schoenKleur: 0xf2f2f2, haarKleur: 0x3b2414, kapsel: "kort", hoofd: "", petKleur: 0xd0201b, bril: false, jas: "", huid: 0xe0ac69 };
   const hx = n => "#" + n.toString(16).padStart(6, "0");
   const WINKELS = {
     kleding: { titel: "👕 Kledingwinkel", achter: "linear-gradient(135deg,#3a0f3a,#1b1b2e)", tekst: "Nieuwe outfit? Kies, reken de som uit en betaal met je munten.", items: [
@@ -45,6 +45,22 @@
       { id: "su-pizza", groep: "Diepvries en snoep", naam: "Diepvriespizza", prijs: 7, icoon: "🍕", energie: 45 },
       { id: "su-choco", groep: "Diepvries en snoep", naam: "Chocolade", prijs: 4, icoon: "🍫", energie: 25 },
       { id: "su-sport", groep: "Drinken", naam: "Sportdrank", prijs: 9, icoon: "🧃", energie: 70 }
+    ] },
+    dieren: { titel: "🐾 Dierenwinkel", achter: "linear-gradient(135deg,#0f3a1b,#2a1a0a)", tekst: "Kies een huisdier: het loopt (of vliegt) met je mee als je uitstapt. Geef het ook een naam!", items: [
+      { id: "dier-geen", groep: "Huisdier", naam: "Geen huisdier", prijs: 0, icoon: "🚫", zet: { huisdier: null } },
+      { id: "dier-hond", groep: "Huisdier", naam: "Hond", prijs: 40, icoon: "🐕", zet: { huisdier: "hond" } },
+      { id: "dier-kat", groep: "Huisdier", naam: "Kat", prijs: 40, icoon: "🐈", zet: { huisdier: "kat" } },
+      { id: "dier-konijn", groep: "Huisdier", naam: "Konijn", prijs: 30, icoon: "🐇", zet: { huisdier: "konijn" } },
+      { id: "dier-papegaai", groep: "Huisdier", naam: "Papegaai (zit op je schouder)", prijs: 50, icoon: "🦜", zet: { huisdier: "papegaai" } },
+      { id: "dier-pinguin", groep: "Huisdier", naam: "Pinguïn", prijs: 60, icoon: "🐧", zet: { huisdier: "pinguin" } },
+      { id: "dier-pony", groep: "Huisdier", naam: "Eenhoorn-pony", prijs: 120, icoon: "🦄", zet: { huisdier: "pony" } },
+      { id: "dier-draak", groep: "Huisdier", naam: "Mini-draak (vliegt mee)", prijs: 150, icoon: "🐉", zet: { huisdier: "draak" } },
+      { id: "vacht-bruin", groep: "Vachtkleur", naam: "Bruin", prijs: 0, kleur: 0x8a5a2b, zet: { dierKleur: 0x8a5a2b } },
+      { id: "vacht-zwart", groep: "Vachtkleur", naam: "Zwart", prijs: 5, kleur: 0x1a1a1a, zet: { dierKleur: 0x1a1a1a } },
+      { id: "vacht-wit", groep: "Vachtkleur", naam: "Wit", prijs: 5, kleur: 0xf4f4f4, zet: { dierKleur: 0xf4f4f4 } },
+      { id: "vacht-goud", groep: "Vachtkleur", naam: "Goudblond", prijs: 5, kleur: 0xe0a640, zet: { dierKleur: 0xe0a640 } },
+      { id: "vacht-grijs", groep: "Vachtkleur", naam: "Grijs", prijs: 5, kleur: 0x8a8f98, zet: { dierKleur: 0x8a8f98 } },
+      { id: "vacht-roze", groep: "Vachtkleur", naam: "Roze", prijs: 10, kleur: 0xff8fc8, zet: { dierKleur: 0xff8fc8 } }
     ] },
     burger: { titel: "🍔 Burger Baas", achter: "linear-gradient(135deg,#5a1a0a,#2a1a0a)", tekst: "Bestel je menu! Alles geeft je accu energie. (Ook met de auto via de drive-thru.)", eten: true, items: [
       { id: "bb-burger", groep: "Burgers", naam: "Burger", prijs: 5, icoon: "🍔", energie: 35 },
@@ -130,9 +146,11 @@
           else knop = `<button class="btn-cyaan" ${S.game.munten >= i.prijs ? "" : "disabled"} data-koop="${i.id}">Kopen · ${i.prijs} 🪙</button>`;
           return `<div class="b-item ${aan(i) ? "aan" : ""}">${plaat}<strong style="font-size:.85rem">${esc(i.naam)}</strong>${knop}</div>`;
         }).join("")}</div></div>`).join("")}
+        ${winkel === "dieren" && persoon().huisdier ? `<div class="binnen-groep"><h4>Naam van je huisdier</h4><div style="display:flex;gap:8px;max-width:420px"><input id="dierNaam" maxlength="14" placeholder="bv. Bello" value="${esc(persoon().huisdierNaam || "")}" style="flex:1"><button class="btn-cyaan" style="width:auto" id="dierNaamOk">Opslaan</button></div><div class="klein">Alleen jij ziet de naam boven je huisdier.</div></div>` : ""}
         ${W.eten ? "" : `<p class="klein" style="margin-top:12px">🧮 Bij elke aankoop maak je eerst een rekenvraag. Goed = gekocht!</p>`}</div></div>`;
     $("binnenUit").onclick = () => sluitModal("modalBinnen");
     $("binnenInhoud").querySelectorAll("[data-koop]").forEach(b => b.onclick = () => koop(b.dataset.koop));
+    const dn = $("dierNaamOk"); if (dn) dn.onclick = () => { persoon().huisdierNaam = $("dierNaam").value.trim().slice(0, 14); bewaar(); if (window.Stad) Stad.toast("🐾 Naam opgeslagen!"); teken(); };
   }
   function koop(id) {
     const W = WINKELS[winkel], i = W.items.find(x => x.id === id); if (!i) return;
